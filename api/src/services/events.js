@@ -1,9 +1,21 @@
 // Couche service : les règles métier des événements, sans rien savoir d'Express ni de HTTP.
 import { randomUUID } from 'node:crypto';
-import { notFound } from '../errors.js';
+import { conflict, notFound } from '../errors.js';
 
 const now = () => new Date().toISOString();
 const toUtc = (date) => new Date(date).toISOString();
+
+// Seuls ces champs du contrat sont modifiables, chacun avec sa colonne
+const COLUMNS = {
+  title: 'title',
+  description: 'description',
+  venue: 'venue',
+  startsAt: 'starts_at',
+  capacity: 'capacity',
+  price: 'price_cents',
+  currency: 'currency',
+  status: 'status',
+};
 
 // Représentation exposée par l'API (contrat) ≠ ligne en base (snake_case, colonnes internes)
 export function toEvent(ev) {
@@ -59,9 +71,22 @@ export function eventsService(db) {
       return this.get(id);
     },
 
-    // TODO (étape 3) : modification partielle. Ne mets à jour que les champs reçus.
     async update(id, patch) {
-      throw new Error('update : à implémenter');
+      await this.get(id);
+      const values = patch.startsAt === undefined ? patch : { ...patch, startsAt: toUtc(patch.startsAt) };
+      const fields = Object.keys(COLUMNS).filter((field) => values[field] !== undefined);
+      const assignments = fields.map((field) => `${COLUMNS[field]} = ?`);
+
+      let sql = `UPDATE events SET ${assignments.join(', ')}, updated_at = ? WHERE id = ?`;
+      const params = [...fields.map((field) => values[field]), now(), id];
+      if (patch.capacity !== undefined) {
+        sql += ' AND sold <= ?';
+        params.push(patch.capacity);
+      }
+
+      const { changes } = await db.run(sql, params);
+      if (changes === 0) throw conflict('La capacité ne peut pas être inférieure au nombre de billets déjà vendus');
+      return this.get(id);
     },
 
     // TODO (étape 4) : suppression. Que faire si des billets ont été vendus ?
