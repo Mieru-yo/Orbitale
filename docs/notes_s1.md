@@ -92,7 +92,7 @@ HTTP/1.1 200 OK
 | GitHub | DELETE sans token | 401 | même JSON | "Requires authentication" |
 | geo.api.gouv.fr | codePostal=abc | 200 | pas d'erreur, liste vide | aucune |
 
-Les trois sont des erreurs client (4xx), il n'y a aucune erreur serveur (5xx).
+Les deux erreurs de GitHub sont des erreurs client (4xx), geo.api.gouv.fr répond 200 et il n'y a aucune erreur serveur (5xx).
 
 **2. Une de ces erreurs ne respecte pas la sémantique HTTP : laquelle, et pourquoi ?**
 
@@ -175,20 +175,26 @@ Le serveur devrait renvoyer un 406 Not Acceptable.
 
 ```
 curl.exe -s https://api.github.com/repos/nodejs/node | jq -c '{url, issues_url, owner: .owner.url}'
+curl.exe -s -o NUL -w "%{http_code}`n" https://geo.api.gouv.fr/communes/69123
 curl.exe -s -i https://geo.api.gouv.fr/communes/99999
 curl.exe -s -o NUL -w "%{http_code}`n" -X POST https://geo.api.gouv.fr/communes
 curl.exe -s "https://pokeapi.co/api/v2/pokemon?limit=2"
+curl.exe -s -o NUL -w "%{http_code}`n" https://pokeapi.co/api/v2/pokemon/1
 curl.exe -s -i https://pokeapi.co/api/v2/pokemon/inexistant
 ```
 
 ```
 {"url":"https://api.github.com/repos/nodejs/node","issues_url":"https://api.github.com/repos/nodejs/node/issues{/number}","owner":"https://api.github.com/users/nodejs"}
 
+200
+
 HTTP/1.1 404 Not Found
 
 401
 
 {"count":1351,"next":"https://pokeapi.co/api/v2/pokemon?offset=2&limit=2","previous":null,"results":[{"name":"bulbasaur","url":"https://pokeapi.co/api/v2/pokemon/1/"}, ...]}
+
+200
 
 HTTP/1.1 404 Not Found
 ```
