@@ -37,8 +37,9 @@ export function toEvent(ev) {
 
 export function eventsService(db) {
   return {
-    async list() {
-      return db.all('SELECT * FROM events ORDER BY starts_at, id LIMIT 100');
+    async list({ status } = {}) {
+      const where = status ? 'WHERE status = ?' : '';
+      return db.all(`SELECT * FROM events ${where} ORDER BY starts_at, id LIMIT 100`, status ? [status] : []);
     },
 
     async get(id) {

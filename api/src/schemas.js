@@ -17,6 +17,8 @@ export const EventCreate = z
   })
   .strict();
 
+export const EventQuery = z.object({ status: z.enum(['draft', 'published', 'cancelled']).optional() });
+
 export const EventPatch = EventCreate.partial()
   .extend({ status: z.enum(['draft', 'published', 'cancelled']).optional() })
   .refine((patch) => Object.keys(patch).length > 0, { message: 'Au moins un champ à modifier est attendu' });
