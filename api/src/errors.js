@@ -21,6 +21,10 @@ export class Problem extends Error {
 
 export const notFound = (what) => new Problem(404, 'not-found', 'Ressource introuvable', `${what} introuvable`);
 export const conflict = (detail) => new Problem(409, 'conflict', 'Conflit', detail);
+export const invalidField = (field, message) =>
+  new Problem(422, 'validation', 'Requête invalide', 'Le corps de la requête ne respecte pas le contrat', {
+    errors: [{ field, message }],
+  });
 
 export function sendProblem(res, req, problem) {
   for (const [k, v] of Object.entries(problem.headers ?? {})) res.set(k, v);

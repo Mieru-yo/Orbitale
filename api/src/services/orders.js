@@ -1,28 +1,73 @@
-// Couche service des commandes et billets (TP en autonomie).
+// Couche service des commandes et billets.
 import { randomUUID, randomBytes } from 'node:crypto';
+import { conflict, invalidField } from '../errors.js';
 
 // Code de billet lisible par une borne : ORB- suivi de 12 caractères hexadécimaux
 export const ticketCode = () => 'ORB-' + randomBytes(6).toString('hex').toUpperCase();
 
+export function toTicket(ticket) {
+  return {
+    id: ticket.id,
+    orderId: ticket.order_id,
+    eventId: ticket.event_id,
+    code: ticket.code,
+    status: ticket.status,
+    usedAt: ticket.used_at ?? null,
+  };
+}
+
+export function toOrder(order) {
+  return {
+    id: order.id,
+    eventId: order.event_id,
+    buyerEmail: order.buyer_email,
+    quantity: order.quantity,
+    total: order.total_cents,
+    currency: order.currency,
+    status: order.status,
+    createdAt: order.created_at,
+    tickets: order.tickets.map(toTicket),
+  };
+}
+
+async function findOrder(db, id) {
+  const order = await db.get('SELECT * FROM orders WHERE id = ?', [id]);
+  if (!order) return undefined;
+  const tickets = await db.all('SELECT * FROM tickets WHERE order_id = ? ORDER BY code', [id]);
+  return { ...order, tickets };
+}
+
 export function ordersService(db) {
   return {
-    // TODO (étape 5) : créer une commande et ses billets DANS UNE TRANSACTION (db.tx).
-    //  1. l'événement doit exister et être publié, sinon 422
-    //  2. il doit rester assez de places, sinon 409 (attention aux commandes simultanées !)
-    //  3. insérer la commande (total = prix × quantité), puis un billet par place
     async create({ eventId, quantity, buyerEmail }) {
-      void randomUUID;
-      throw new Error('create : à implémenter');
-    },
+      return db.tx(async (tx) => {
+        const ev = await tx.get('SELECT * FROM events WHERE id = ?', [eventId]);
+        if (!ev) throw invalidField('eventId', 'Événement inconnu');
+        if (ev.status !== 'published') throw invalidField('eventId', "L'événement n'est pas en vente");
 
-    // TODO (étape 6)
-    async get(id) {
-      throw new Error('get : à implémenter');
-    },
+        // Contrôle et réservation en une seule instruction, pour ne pas survendre
+        const { changes } = await tx.run(
+          'UPDATE events SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity',
+          [quantity, eventId, quantity],
+        );
+        if (changes === 0) throw conflict('Il ne reste pas assez de places');
 
-    // TODO (étape 6)
-    async getTicket(id) {
-      throw new Error('getTicket : à implémenter');
+        const orderId = randomUUID();
+        await tx.run(
+          `INSERT INTO orders (id, event_id, buyer_email, quantity, total_cents, currency, status, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [orderId, eventId, buyerEmail, quantity, ev.price_cents * quantity, ev.currency, 'paid', new Date().toISOString()],
+        );
+        for (let i = 0; i < quantity; i++) {
+          await tx.run('INSERT INTO tickets (id, order_id, event_id, code) VALUES (?, ?, ?, ?)', [
+            randomUUID(),
+            orderId,
+            eventId,
+            ticketCode(),
+          ]);
+        }
+        return findOrder(tx, orderId);
+      });
     },
   };
 }

@@ -23,5 +23,10 @@ export const EventPatch = EventCreate.partial()
   .extend({ status: z.enum(['draft', 'published', 'cancelled']).optional() })
   .refine((patch) => Object.keys(patch).length > 0, { message: 'Au moins un champ à modifier est attendu' });
 
-// TODO (étape 5) : schéma de création de commande { eventId (uuid), quantity (1 à 10), buyerEmail }
-export const OrderCreate = z.object({}).strict();
+export const OrderCreate = z
+  .object({
+    eventId: z.uuid(),
+    quantity: z.number().int().min(1).max(10),
+    buyerEmail: z.email().max(254),
+  })
+  .strict();
