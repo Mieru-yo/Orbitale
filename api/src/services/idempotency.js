@@ -2,12 +2,17 @@
 import { createHash } from 'node:crypto';
 import { idempotencyKeyReused, requestInProgress } from '../errors.js';
 
+const LIFETIME_MS = 24 * 60 * 60 * 1000;
+
 const hashOf = (body) => createHash('sha256').update(JSON.stringify(body)).digest('hex');
 
 export function idempotencyService(db) {
   return {
     async run({ key, scope, body }, work) {
       const hash = hashOf(body);
+      const expired = new Date(Date.now() - LIFETIME_MS).toISOString();
+      await db.run('DELETE FROM idempotency_keys WHERE created_at < ?', [expired]);
+
       // La clé est réservée avant le travail : de deux requêtes simultanées, une seule passe
       const { changes } = await db.run(
         `INSERT INTO idempotency_keys (idem_key, scope, request_hash, created_at)
