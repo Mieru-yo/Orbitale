@@ -45,9 +45,10 @@ export function ordersService(db) {
         if (!ev) throw invalidField('eventId', 'Événement inconnu');
         if (ev.status !== 'published') throw invalidField('eventId', "L'événement n'est pas en vente");
 
-        // Contrôle et réservation en une seule instruction, pour ne pas survendre
+        // Contrôle et réservation en une seule instruction, pour ne pas survendre.
+        // La version change aussi : les places restantes font partie de l'événement renvoyé.
         const { changes } = await tx.run(
-          'UPDATE events SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity',
+          'UPDATE events SET sold = sold + ?, version = version + 1 WHERE id = ? AND sold + ? <= capacity',
           [quantity, eventId, quantity],
         );
         if (changes === 0) throw conflict('Il ne reste pas assez de places');

@@ -35,6 +35,8 @@ export function toEvent(ev) {
   };
 }
 
+export const etagOf = (ev) => `"ev-${ev.id.slice(0, 8)}-v${ev.version}"`;
+
 export function eventsService(db) {
   return {
     async list({ status } = {}) {
@@ -78,7 +80,7 @@ export function eventsService(db) {
       const fields = Object.keys(COLUMNS).filter((field) => values[field] !== undefined);
       const assignments = fields.map((field) => `${COLUMNS[field]} = ?`);
 
-      let sql = `UPDATE events SET ${assignments.join(', ')}, updated_at = ? WHERE id = ?`;
+      let sql = `UPDATE events SET ${assignments.join(', ')}, updated_at = ?, version = version + 1 WHERE id = ?`;
       const params = [...fields.map((field) => values[field]), now(), id];
       if (patch.capacity !== undefined) {
         sql += ' AND sold <= ?';

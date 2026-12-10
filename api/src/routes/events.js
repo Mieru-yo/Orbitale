@@ -2,7 +2,15 @@
 import { Router } from 'express';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { EventCreate, EventPatch, EventQuery } from '../schemas.js';
-import { toEvent } from '../services/events.js';
+import { etagOf, toEvent } from '../services/events.js';
+
+// If-None-Match peut contenir plusieurs ETag, ou *
+function sendCacheable(req, res, etag, body) {
+  const known = (req.get('If-None-Match') ?? '').split(',').map((value) => value.trim().replace(/^W\//, ''));
+  res.set('ETag', etag);
+  if (known.includes(etag) || known.includes('*')) return res.status(304).end();
+  res.json(body);
+}
 
 export function eventsRouter(events) {
   const r = Router();
@@ -13,16 +21,18 @@ export function eventsRouter(events) {
   });
 
   r.get('/:id', async (req, res) => {
-    res.json(toEvent(await events.get(req.params.id)));
+    const ev = await events.get(req.params.id);
+    sendCacheable(req, res, etagOf(ev), toEvent(ev));
   });
 
   r.post('/', validateBody(EventCreate), async (req, res) => {
     const ev = await events.create(req.body);
-    res.status(201).location(`/v1/events/${ev.id}`).json(toEvent(ev));
+    res.status(201).location(`/v1/events/${ev.id}`).set('ETag', etagOf(ev)).json(toEvent(ev));
   });
 
   r.patch('/:id', validateBody(EventPatch), async (req, res) => {
-    res.json(toEvent(await events.update(req.params.id, req.body)));
+    const ev = await events.update(req.params.id, req.body);
+    res.set('ETag', etagOf(ev)).json(toEvent(ev));
   });
 
   r.delete('/:id', async (req, res) => {
