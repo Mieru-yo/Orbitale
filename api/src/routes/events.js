@@ -1,9 +1,12 @@
 // Couche routes : traduit HTTP <-> appels de service. Aucune règle métier ici.
+import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { preconditionRequired } from '../errors.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { EventCreate, EventPatch, EventQuery } from '../schemas.js';
 import { etagOf, toEvent } from '../services/events.js';
+
+const hashEtag = (body) => `"${createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 32)}"`;
 
 // If-None-Match peut contenir plusieurs ETag, ou *
 function sendCacheable(req, res, etag, body) {
@@ -18,7 +21,8 @@ export function eventsRouter(events) {
 
   r.get('/', validateQuery(EventQuery), async (req, res) => {
     const rows = await events.list(req.validQuery);
-    res.json({ data: rows.map(toEvent) });
+    const page = { data: rows.map(toEvent) };
+    sendCacheable(req, res, hashEtag(page), page);
   });
 
   r.get('/:id', async (req, res) => {
