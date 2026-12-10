@@ -1,15 +1,24 @@
 // Routes des commandes et billets.
 import { Router } from 'express';
-import { validateBody } from '../middleware/validate.js';
+import { validateBody, validateIdempotencyKey } from '../middleware/validate.js';
 import { OrderCreate } from '../schemas.js';
 import { toOrder, toTicket } from '../services/orders.js';
 
-export function ordersRouter(orders) {
+export function ordersRouter(orders, idempotency) {
   const r = Router();
 
-  r.post('/orders', validateBody(OrderCreate), async (req, res) => {
-    const order = await orders.create(req.body);
-    res.status(201).location(`/v1/orders/${order.id}`).json(toOrder(order));
+  r.post('/orders', validateIdempotencyKey, validateBody(OrderCreate), async (req, res) => {
+    const createOrder = async () => {
+      const order = await orders.create(req.body);
+      return { status: 201, headers: { Location: `/v1/orders/${order.id}` }, body: toOrder(order) };
+    };
+    const key = req.get('Idempotency-Key');
+    const response = key
+      ? await idempotency.run({ key, scope: req.body.buyerEmail, body: req.body }, createOrder)
+      : await createOrder();
+
+    if (response.replayed) res.set('Idempotent-Replayed', 'true');
+    res.status(response.status).set(response.headers).json(response.body);
   });
 
   r.get('/orders/:id', async (req, res) => {

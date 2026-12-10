@@ -4,6 +4,7 @@ import { problemHandler, notFound } from './errors.js';
 import { requireJson } from './middleware/validate.js';
 import { eventsService } from './services/events.js';
 import { ordersService } from './services/orders.js';
+import { idempotencyService } from './services/idempotency.js';
 import { eventsRouter } from './routes/events.js';
 import { ordersRouter } from './routes/orders.js';
 
@@ -17,7 +18,7 @@ export function createApp(db) {
 
   app.get('/health', (req, res) => res.json({ status: 'ok' }));
   app.use('/v1/events', eventsRouter(eventsService(db)));
-  app.use('/v1', ordersRouter(ordersService(db)));
+  app.use('/v1', ordersRouter(ordersService(db), idempotencyService(db)));
 
   // Toute route inconnue → 404 au format Problem Details
   app.use((req, res) => {

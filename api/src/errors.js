@@ -30,6 +30,17 @@ export const preconditionFailed = (etag) =>
     'Version périmée',
     "L'événement a été modifié depuis ta lecture, relis-le avant de réessayer",
   ).withHeader('ETag', etag);
+export const invalidIdempotencyKey = () =>
+  new Problem(
+    400,
+    'invalid-idempotency-key',
+    "Clé d'idempotence invalide",
+    'Idempotency-Key doit contenir 8 à 64 lettres, chiffres, tirets ou tirets bas',
+  );
+export const idempotencyKeyReused = () =>
+  new Problem(422, 'idempotency-key-reused', "Clé d'idempotence déjà utilisée", 'Cette clé a déjà servi pour une autre commande');
+export const requestInProgress = () =>
+  new Problem(409, 'request-in-progress', 'Requête en cours', "La première requête avec cette clé n'est pas terminée, réessaie plus tard");
 export const invalidField = (field, message) =>
   new Problem(422, 'validation', 'Requête invalide', 'Le corps de la requête ne respecte pas le contrat', {
     errors: [{ field, message }],

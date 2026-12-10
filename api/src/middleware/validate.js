@@ -1,7 +1,7 @@
 // Validation déclarative des entrées (S3) : le schéma Zod reflète le schéma OpenAPI.
 // .strict() refuse les champs inconnus : c'est aussi la protection contre le mass assignment (S12).
 
-import { Problem } from '../errors.js';
+import { invalidIdempotencyKey, Problem } from '../errors.js';
 
 const toErrors = (issues) => issues.map((i) => ({ field: i.path.join('.') || '(corps)', message: i.message }));
 
@@ -26,6 +26,12 @@ export const validateQuery = (schema) => (req, res, next) => {
   req.validQuery = result.data;
   next();
 };
+
+export function validateIdempotencyKey(req, res, next) {
+  const key = req.get('Idempotency-Key');
+  if (key !== undefined && !/^[A-Za-z0-9_-]{8,64}$/.test(key)) throw invalidIdempotencyKey();
+  next();
+}
 
 // Un POST/PATCH avec un corps doit annoncer du JSON, sinon 415.
 export function requireJson(req, res, next) {
