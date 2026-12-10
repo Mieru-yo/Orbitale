@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { notFound } from '../errors.js';
 
 const now = () => new Date().toISOString();
+const toUtc = (date) => new Date(date).toISOString();
 
 // Représentation exposée par l'API (contrat) ≠ ligne en base (snake_case, colonnes internes)
 export function toEvent(ev) {
@@ -34,13 +35,28 @@ export function eventsService(db) {
       return ev;
     },
 
-    // TODO (étape 2) : insérer l'événement et le renvoyer.
-    // Génère l'id avec randomUUID(), normalise startsAt avec new Date(...).toISOString(),
-    // remplis created_at et updated_at avec now().
     async create(input) {
-      void randomUUID;
-      void now;
-      throw new Error('create : à implémenter');
+      const id = randomUUID();
+      const createdAt = now();
+      await db.run(
+        `INSERT INTO events
+           (id, title, description, venue, starts_at, capacity, price_cents, currency, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          input.title,
+          input.description,
+          input.venue,
+          toUtc(input.startsAt),
+          input.capacity,
+          input.price,
+          input.currency ?? 'EUR',
+          input.status ?? 'draft',
+          createdAt,
+          createdAt,
+        ],
+      );
+      return this.get(id);
     },
 
     // TODO (étape 3) : modification partielle. Ne mets à jour que les champs reçus.
