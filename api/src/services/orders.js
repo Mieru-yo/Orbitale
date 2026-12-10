@@ -77,6 +77,22 @@ export function ordersService(db) {
       return order;
     },
 
+    async cancel(id) {
+      return db.tx(async (tx) => {
+        const order = await findOrder(tx, id);
+        if (!order) throw notFound('Commande');
+        if (order.tickets.some((ticket) => ticket.status === 'used')) throw conflict('Un billet de cette commande a déjà été utilisé');
+
+        // La condition sur le statut évite de libérer les places deux fois
+        const { changes } = await tx.run("UPDATE orders SET status = 'cancelled' WHERE id = ? AND status <> 'cancelled'", [id]);
+        if (changes === 0) return order;
+
+        await tx.run("UPDATE tickets SET status = 'cancelled' WHERE order_id = ?", [id]);
+        await tx.run('UPDATE events SET sold = sold - ?, version = version + 1 WHERE id = ?', [order.quantity, order.event_id]);
+        return findOrder(tx, id);
+      });
+    },
+
     async getTicket(id) {
       const ticket = await db.get('SELECT * FROM tickets WHERE id = ?', [id]);
       if (!ticket) throw notFound('Billet');
