@@ -1,0 +1,131 @@
+# Scénarios rejouables de la séance 4
+# À ouvrir dans VS Code avec l'extension « REST Client » et à lancer dans l'ordre.
+# La clé dépend de l'événement créé : le fichier peut être rejoué en entier.
+
+@api = http://localhost:3000
+@cle = s4-{{creation.response.body.id}}
+
+### 1. Créer un événement de 3 places → 201 avec Location et ETag
+# @name creation
+POST {{api}}/v1/events
+Content-Type: application/json
+
+{
+  "title": "Concert scénario S4",
+  "venue": "La Cigale, Paris",
+  "startsAt": "2030-05-01T20:00:00Z",
+  "capacity": 3,
+  "price": 2000,
+  "status": "published"
+}
+
+### 2. Lire l'événement → 200 avec son ETag
+# @name lecture
+GET {{api}}/v1/events/{{creation.response.body.id}}
+
+### 3. Relire avec l'ETag courant → 304 sans corps
+GET {{api}}/v1/events/{{creation.response.body.id}}
+If-None-Match: {{lecture.response.headers.ETag}}
+
+### 4. Relire avec un autre ETag → 200
+GET {{api}}/v1/events/{{creation.response.body.id}}
+If-None-Match: "autre-etag"
+
+### 5. Modifier sans If-Match → 428
+PATCH {{api}}/v1/events/{{creation.response.body.id}}
+Content-Type: application/json
+
+{ "venue": "Bercy, Paris" }
+
+### 6. Modifier avec l'ETag lu → 200 et nouvel ETag
+PATCH {{api}}/v1/events/{{creation.response.body.id}}
+Content-Type: application/json
+If-Match: {{lecture.response.headers.ETag}}
+
+{ "venue": "Bercy, Paris" }
+
+### 7. Modifier avec le même ETag, maintenant périmé → 412 et l'ETag courant
+PATCH {{api}}/v1/events/{{creation.response.body.id}}
+Content-Type: application/json
+If-Match: {{lecture.response.headers.ETag}}
+
+{ "venue": "Olympia, Paris" }
+
+### 8. Commander avec une clé d'idempotence → 201
+# @name commande
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: {{cle}}
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 1, "buyerEmail": "alice@orbitale.test" }
+
+### 9. Rejouer la commande → 201, même commande, Idempotent-Replayed: true
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: {{cle}}
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 1, "buyerEmail": "alice@orbitale.test" }
+
+### 10. Vérifier les places restantes → 200, remaining = 2
+GET {{api}}/v1/events/{{creation.response.body.id}}
+
+### 11. Même clé avec un autre corps → 422
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: {{cle}}
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 2, "buyerEmail": "alice@orbitale.test" }
+
+### 12. Clé trop courte → 400
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: court
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 1, "buyerEmail": "alice@orbitale.test" }
+
+### 13. Clé trop longue (65 caractères) → 400
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 1, "buyerEmail": "alice@orbitale.test" }
+
+### 14. Clé avec des caractères spéciaux → 400
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: cle invalide !
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 1, "buyerEmail": "alice@orbitale.test" }
+
+### 15. Commander plus de places qu'il n'en reste → 409
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: {{cle}}-trop
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 3, "buyerEmail": "alice@orbitale.test" }
+
+### 16. Annuler la commande → 200, commande et billets cancelled
+PATCH {{api}}/v1/orders/{{commande.response.body.id}}
+Content-Type: application/json
+
+{ "status": "cancelled" }
+
+### 17. Vérifier que la place est libérée → 200, remaining = 3
+GET {{api}}/v1/events/{{creation.response.body.id}}
+
+### 18. Annuler une deuxième fois → 200, rien ne change
+PATCH {{api}}/v1/orders/{{commande.response.body.id}}
+Content-Type: application/json
+
+{ "status": "cancelled" }
+
+### 19. Vérifier les places restantes → 200, remaining = 3
+GET {{api}}/v1/events/{{creation.response.body.id}}
+
+### 20. Lister les événements → 200 avec un ETag
+# @name liste
+GET {{api}}/v1/events
+
+### 21. Relire la liste avec son ETag → 304 sans corps
+GET {{api}}/v1/events
+If-None-Match: {{liste.response.headers.ETag}}
