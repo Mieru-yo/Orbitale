@@ -1,6 +1,6 @@
 // Couche service des commandes et billets.
 import { randomUUID, randomBytes } from 'node:crypto';
-import { conflict, invalidField } from '../errors.js';
+import { conflict, invalidField, notFound } from '../errors.js';
 
 // Code de billet lisible par une borne : ORB- suivi de 12 caractères hexadécimaux
 export const ticketCode = () => 'ORB-' + randomBytes(6).toString('hex').toUpperCase();
@@ -68,6 +68,18 @@ export function ordersService(db) {
         }
         return findOrder(tx, orderId);
       });
+    },
+
+    async get(id) {
+      const order = await findOrder(db, id);
+      if (!order) throw notFound('Commande');
+      return order;
+    },
+
+    async getTicket(id) {
+      const ticket = await db.get('SELECT * FROM tickets WHERE id = ?', [id]);
+      if (!ticket) throw notFound('Billet');
+      return ticket;
     },
   };
 }
