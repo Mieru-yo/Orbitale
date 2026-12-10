@@ -89,9 +89,14 @@ export function eventsService(db) {
       return this.get(id);
     },
 
-    // TODO (étape 4) : suppression. Que faire si des billets ont été vendus ?
     async remove(id) {
-      throw new Error('remove : à implémenter');
+      await db.tx(async (tx) => {
+        const ev = await tx.get('SELECT id FROM events WHERE id = ?', [id]);
+        if (!ev) throw notFound('Événement');
+        const order = await tx.get('SELECT id FROM orders WHERE event_id = ? LIMIT 1', [id]);
+        if (order) throw conflict('Des billets ont déjà été vendus pour cet événement');
+        await tx.run('DELETE FROM events WHERE id = ?', [id]);
+      });
     },
   };
 }
