@@ -1,6 +1,6 @@
 // Couche service : les règles métier des événements, sans rien savoir d'Express ni de HTTP.
 import { randomUUID } from 'node:crypto';
-import { conflict, notFound } from '../errors.js';
+import { conflict, notFound, preconditionFailed } from '../errors.js';
 
 const now = () => new Date().toISOString();
 const toUtc = (date) => new Date(date).toISOString();
@@ -74,22 +74,28 @@ export function eventsService(db) {
       return this.get(id);
     },
 
-    async update(id, patch) {
-      await this.get(id);
+    async update(id, patch, etag) {
+      const read = await this.get(id);
+      if (etagOf(read) !== etag) throw preconditionFailed(etagOf(read));
+
       const values = patch.startsAt === undefined ? patch : { ...patch, startsAt: toUtc(patch.startsAt) };
       const fields = Object.keys(COLUMNS).filter((field) => values[field] !== undefined);
       const assignments = fields.map((field) => `${COLUMNS[field]} = ?`);
 
-      let sql = `UPDATE events SET ${assignments.join(', ')}, updated_at = ?, version = version + 1 WHERE id = ?`;
-      const params = [...fields.map((field) => values[field]), now(), id];
+      let sql = `UPDATE events SET ${assignments.join(', ')}, updated_at = ?, version = version + 1 WHERE id = ? AND version = ?`;
+      const params = [...fields.map((field) => values[field]), now(), id, read.version];
       if (patch.capacity !== undefined) {
         sql += ' AND sold <= ?';
         params.push(patch.capacity);
       }
 
       const { changes } = await db.run(sql, params);
-      if (changes === 0) throw conflict('La capacité ne peut pas être inférieure au nombre de billets déjà vendus');
-      return this.get(id);
+      const current = await this.get(id);
+      if (changes === 0) {
+        if (current.version !== read.version) throw preconditionFailed(etagOf(current));
+        throw conflict('La capacité ne peut pas être inférieure au nombre de billets déjà vendus');
+      }
+      return current;
     },
 
     async remove(id) {

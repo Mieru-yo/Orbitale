@@ -21,6 +21,15 @@ export class Problem extends Error {
 
 export const notFound = (what) => new Problem(404, 'not-found', 'Ressource introuvable', `${what} introuvable`);
 export const conflict = (detail) => new Problem(409, 'conflict', 'Conflit', detail);
+export const preconditionRequired = () =>
+  new Problem(428, 'precondition-required', 'Précondition requise', "Envoie l'ETag de l'événement dans l'en-tête If-Match");
+export const preconditionFailed = (etag) =>
+  new Problem(
+    412,
+    'precondition-failed',
+    'Version périmée',
+    "L'événement a été modifié depuis ta lecture, relis-le avant de réessayer",
+  ).withHeader('ETag', etag);
 export const invalidField = (field, message) =>
   new Problem(422, 'validation', 'Requête invalide', 'Le corps de la requête ne respecte pas le contrat', {
     errors: [{ field, message }],

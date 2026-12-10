@@ -1,5 +1,6 @@
 // Couche routes : traduit HTTP <-> appels de service. Aucune règle métier ici.
 import { Router } from 'express';
+import { preconditionRequired } from '../errors.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { EventCreate, EventPatch, EventQuery } from '../schemas.js';
 import { etagOf, toEvent } from '../services/events.js';
@@ -31,7 +32,9 @@ export function eventsRouter(events) {
   });
 
   r.patch('/:id', validateBody(EventPatch), async (req, res) => {
-    const ev = await events.update(req.params.id, req.body);
+    const etag = req.get('If-Match');
+    if (!etag) throw preconditionRequired();
+    const ev = await events.update(req.params.id, req.body, etag);
     res.set('ETag', etagOf(ev)).json(toEvent(ev));
   });
 
