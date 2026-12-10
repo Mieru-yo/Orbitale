@@ -7,8 +7,8 @@ Date : 20 novembre 2026
 | Ressource | Description en une phrase | Attributs principaux | Qui la crée ? | Qui la lit ? |
 |---|---|---|---|---|
 | Événement | Un concert ou un spectacle mis en vente. | id, title, description, venue, startsAt, capacity, remaining (calculé), price, currency, status (draft, published, cancelled) | L'organisateur | Tout le monde (site, appli, bornes) |
-| Billet | Le droit d'entrée d'une personne à un événement. | id, code, eventId, orderId, holderName, status (valid, used, cancelled) | L'API, quand une commande est payée | Le spectateur qui l'a acheté, l'organisateur |
-| Commande | L'achat d'un ou plusieurs billets pour un événement. | id, userId, eventId, quantity, total, currency, status (pending, paid, cancelled), createdAt | Le spectateur | Le spectateur qui l'a passée, l'organisateur |
+| Billet | Le droit d'entrée d'une personne à un événement. | id, code, eventId, orderId, status (valid, used, cancelled), usedAt | L'API, quand une commande est payée | Le spectateur qui l'a acheté, l'organisateur |
+| Commande | L'achat d'un ou plusieurs billets pour un événement. | id, buyerEmail, eventId, quantity, total, currency, status (pending, paid, cancelled), createdAt | Le spectateur | Le spectateur qui l'a passée, l'organisateur |
 | Utilisateur | Une personne inscrite sur Orbitale. | id, email, name, role (spectator, organizer, admin), createdAt | La personne elle-même, à l'inscription | L'utilisateur lui-même, l'admin |
 | Scan | Le passage d'un billet devant une borne à l'entrée. | id, ticketCode, gate, scannedAt, result (accepted, rejected) | La borne | L'organisateur |
 
@@ -30,12 +30,12 @@ Date : 20 novembre 2026
 | GET | /v1/events | Lister les événements | 200 | 422 (filtre invalide) |
 | POST | /v1/events | Créer un événement | 201 + Location | 401, 403 (pas organisateur), 422 (données invalides) |
 | GET | /v1/events/{eventId} | Lire un événement | 200 | 404 |
-| PATCH | /v1/events/{eventId} | Modifier un événement | 200 | 403, 404, 422 |
+| PATCH | /v1/events/{eventId} | Modifier un événement | 200 | 403, 404, 409 (capacité inférieure aux billets vendus), 412 (version périmée), 422, 428 (If-Match manquant) |
 | DELETE | /v1/events/{eventId} | Supprimer un événement | 204 | 403, 404, 409 (billets déjà vendus) |
-| POST | /v1/orders | Passer une commande | 201 + Location | 401, 404 (événement inconnu), 409 (plus assez de places), 422 (quantité invalide) |
+| POST | /v1/orders | Passer une commande | 201 + Location | 400 (clé d'idempotence invalide), 401, 409 (plus assez de places), 422 (quantité invalide ou événement inconnu) |
 | GET | /v1/orders | Lister ses commandes | 200 | 401 |
 | GET | /v1/orders/{orderId} | Lire une commande | 200 | 403, 404 |
-| PATCH | /v1/orders/{orderId} | Annuler une commande | 200 | 403, 404, 409 (déjà annulée ou événement passé) |
+| PATCH | /v1/orders/{orderId} | Annuler une commande | 200 | 403, 404, 409 (billet déjà utilisé) |
 | GET | /v1/orders/{orderId}/tickets | Lister les billets d'une commande | 200 | 403, 404 |
 | GET | /v1/tickets/{ticketId} | Lire un billet | 200 | 403, 404 |
 | POST | /v1/scans | Valider un billet à l'entrée | 201 + Location | 404 (billet inconnu), 409 (billet déjà utilisé ou annulé), 422 (code mal formé) |
