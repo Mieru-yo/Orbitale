@@ -35,9 +35,12 @@ paths:
           in: query
           required: false
           schema: { type: string, enum: [draft, published, cancelled] }
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: La liste des événements
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/EventList' }
@@ -55,6 +58,7 @@ paths:
                     status: published
                     createdAt: '2026-11-20T10:00:00.000Z'
                     updatedAt: '2026-11-20T10:00:00.000Z'
+        '304': { $ref: '#/components/responses/NotModified' }
         '422': { $ref: '#/components/responses/Validation' }
     post:
       tags: [Événements]
@@ -81,6 +85,7 @@ paths:
               description: URI de la ressource créée
               schema: { type: string, format: uri-reference }
               example: /v1/events/6f1c2b8e-4f3a-4e8b-9a51-2d7c0f9e1a23
+            ETag: { $ref: '#/components/headers/ETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Event' }
@@ -108,9 +113,13 @@ paths:
       tags: [Événements]
       operationId: getEvent
       summary: Lire un événement
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: L'événement demandé
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Event' }
@@ -127,11 +136,15 @@ paths:
                 status: published
                 createdAt: '2026-11-20T10:00:00.000Z'
                 updatedAt: '2026-11-20T10:00:00.000Z'
+        '304': { $ref: '#/components/responses/NotModified' }
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
       tags: [Événements]
       operationId: updateEvent
       summary: Modifier un événement
+      description: La modification exige l'ETag lu dans l'en-tête If-Match.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -142,6 +155,8 @@ paths:
       responses:
         '200':
           description: L'événement modifié
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Event' }
@@ -161,8 +176,10 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/Validation' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
     delete:
       tags: [Événements]
       operationId: deleteEvent
@@ -240,7 +257,12 @@ paths:
       tags: [Commandes]
       operationId: createOrder
       summary: Passer une commande
-      description: Répond 409 s'il ne reste pas assez de places, 422 si l'événement est inconnu ou non publié.
+      description: |
+        Répond 409 s'il ne reste pas assez de places, 422 si l'événement est inconnu ou non publié.
+        Avec une Idempotency-Key déjà utilisée : la réponse d'origine est renvoyée si le corps est le même,
+        422 si le corps est différent, 409 si la première requête est encore en cours.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -258,6 +280,9 @@ paths:
               description: URI de la ressource créée
               schema: { type: string, format: uri-reference }
               example: /v1/orders/9d2f6a1c-5b8e-4c3d-a7f0-1e2b3c4d5e6f
+            Idempotent-Replayed:
+              description: Présent quand la réponse est rejouée
+              schema: { type: string, enum: ['true'] }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Order' }
@@ -322,6 +347,9 @@ paths:
       tags: [Commandes]
       operationId: cancelOrder
       summary: Annuler une commande
+      description: |
+        Annule aussi les billets et libère les places. Annuler une commande déjà annulée ne change rien.
+        Répond 409 si un billet a déjà été utilisé.
       requestBody:
         required: true
         content:
@@ -503,7 +531,34 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
 
 components:
+  headers:
+    ETag:
+      description: Version de la ressource, guillemets compris
+      schema: { type: string }
+      example: '"ev-6f1c2b8e-v3"'
+
   parameters:
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: ETag déjà connu du client, répond 304 si rien n'a changé
+      schema: { type: string }
+      example: '"ev-6f1c2b8e-v3"'
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: ETag de la version à modifier
+      schema: { type: string }
+      example: '"ev-6f1c2b8e-v3"'
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Identifiant unique de l'achat, à garder pour chaque nouvel essai. Valable 24 h.
+      schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,64}$' }
+      example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
     EventId:
       name: eventId
       in: path
@@ -527,6 +582,10 @@ components:
       required: true
       schema: { type: string, format: uuid }
   responses:
+    NotModified:
+      description: La copie du client est à jour
+      headers:
+        ETag: { $ref: '#/components/headers/ETag' }
     NotFound:
       description: Ressource introuvable
       content:
@@ -581,6 +640,28 @@ components:
             title: Conflit
             status: 409
             detail: Des billets ont déjà été vendus pour cet événement
+    PreconditionFailed:
+      description: La ressource a changé depuis la lecture
+      headers:
+        ETag: { $ref: '#/components/headers/ETag' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: https://api.orbitale.test/problems/precondition-failed
+            title: Version périmée
+            status: 412
+            detail: L'événement a été modifié depuis ta lecture, relis-le avant de réessayer
+    PreconditionRequired:
+      description: En-tête If-Match manquant
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: https://api.orbitale.test/problems/precondition-required
+            title: Précondition requise
+            status: 428
+            detail: Envoie l'ETag de l'événement dans l'en-tête If-Match
 
   schemas:
     Problem:
