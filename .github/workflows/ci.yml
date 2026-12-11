@@ -10,7 +10,7 @@ jobs:
     name: Contrat OpenAPI
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Lint Spectral
         run: npx --yes @stoplight/spectral-cli@6 lint openapi.yaml --fail-severity=error
       - name: Ruptures avec le contrat 1.0
@@ -35,8 +35,8 @@ jobs:
       DATABASE_URL: postgres://orbitale:orbitale@localhost:5432/orbitale
       PORT: 3000
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
