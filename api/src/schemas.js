@@ -2,7 +2,10 @@
 import { z } from 'zod';
 import { decodeCursor } from './cursor.js';
 
-const isoDateTime = z.string().datetime({ offset: true, message: 'Date ISO 8601 attendue (ex. 2027-03-19T20:00:00Z)' });
+const isoDateTime = z
+  .string()
+  .datetime({ offset: true, message: 'Date ISO 8601 attendue (ex. 2027-03-19T20:00:00Z)', abort: true })
+  .refine((date) => /^\d{4}-/.test(new Date(date).toISOString()), { message: "L'année doit être entre 0000 et 9999" });
 
 // PostgreSQL refuse le caractère nul dans un texte
 const text = z.string().regex(/^[^\0]*$/, 'Caractère nul interdit');

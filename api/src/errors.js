@@ -72,11 +72,14 @@ export function sendProblem(res, req, problem) {
 export function problemHandler(err, req, res, next) {
   if (err instanceof Problem) return sendProblem(res, req, err);
 
-  if (err.type === 'entity.parse.failed') {
-    return sendProblem(res, req, new Problem(400, 'malformed-json', 'JSON mal formé', 'Le corps de la requête n\'est pas un JSON valide'));
-  }
   if (err instanceof URIError) {
     return sendProblem(res, req, new Problem(400, 'malformed-url', 'URL mal formée', "L'URL contient un caractère mal encodé"));
+  }
+  if (err.status === 400) {
+    return sendProblem(res, req, new Problem(400, 'malformed-json', 'JSON mal formé', 'Le corps de la requête n\'est pas un JSON valide'));
+  }
+  if (err.status === 415) {
+    return sendProblem(res, req, new Problem(415, 'unsupported-media-type', 'Type de contenu non supporté', 'Envoie le corps en UTF-8, sans compression inconnue'));
   }
   if (err.type === 'entity.too.large') {
     return sendProblem(res, req, new Problem(413, 'payload-too-large', 'Corps trop volumineux', 'Le corps de la requête dépasse 100 ko'));

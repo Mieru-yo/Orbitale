@@ -167,3 +167,18 @@ test('une méthode non prévue reçoit 405 et la liste des méthodes', async () 
   assert.equal(res.status, 405);
   assert.equal(res.headers.get('allow'), 'GET, HEAD, POST, OPTIONS');
 });
+
+test('un corps illisible est refusé en 400 ou 415', async () => {
+  const headers = { 'Content-Type': 'application/json; charset=foo' };
+  assert.equal((await send('POST', '/v2/events', event(), headers)).status, 415);
+  assert.equal((await send('POST', '/v2/events', event(), { 'Content-Encoding': 'foo' })).status, 415);
+  assert.equal((await send('POST', '/v2/events', event(), { 'Content-Encoding': 'gzip' })).status, 400);
+});
+
+test('une date impossible est refusée en 422', async () => {
+  for (const startsAt of ['demain', '2027-13-01T00:00:00Z', '9999-12-31T23:59:59-10:00']) {
+    const res = await send('POST', '/v2/events', event({ startsAt }));
+    assert.equal(res.status, 422, startsAt);
+    assert.equal(res.body.errors.length, 1);
+  }
+});
