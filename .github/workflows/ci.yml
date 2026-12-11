@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  contrat:
+    name: Contrat OpenAPI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint Spectral
+        run: npx --yes @stoplight/spectral-cli@6 lint openapi.yaml --fail-severity=error
+      - name: Ruptures avec le contrat 1.0
+        run: docker run --rm -v "$PWD":/specs tufin/oasdiff breaking /specs/openapi-v1.0.yaml /specs/openapi.yaml --fail-on ERR
+
+  tests:
+    name: Tests et recette
+    runs-on: ubuntu-latest
+    needs: contrat
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: orbitale
+          POSTGRES_PASSWORD: orbitale
+          POSTGRES_DB: orbitale
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U orbitale"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://orbitale:orbitale@localhost:5432/orbitale
+      PORT: 3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+        working-directory: api
+
+      - name: Tests d'intégration (SQLite)
+        run: npm test
+        working-directory: api
+
+      - name: Tests d'intégration (PostgreSQL)
+        run: TEST_DATABASE_URL=$DATABASE_URL npm test
+        working-directory: api
+
+      - name: Démarrer l'API
+        run: |
+          npm --prefix api start > api.log 2>&1 &
+          npx --yes wait-on http://localhost:3000/health --timeout 30000
+
+      - name: Vérifications S3 à S5
+        run: node verif/run-all.mjs s03 s04 s05
+
+      - name: Recette Newman
+        run: npx --yes newman run postman/orbitale.postman_collection.json --env-var baseUrl=http://localhost:3000
+
+      - name: Tests de contrat Schemathesis
+        run: |
+          pipx install schemathesis==4.35.3
+          st run openapi.yaml --url http://localhost:3000 --max-examples 50
+
+      - name: Journal de l'API en cas d'échec
+        if: failure()
+        run: cat api.log
