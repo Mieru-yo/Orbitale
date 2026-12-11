@@ -1,9 +1,11 @@
 // Couche service : les règles métier des événements, sans rien savoir d'Express ni de HTTP.
 import { randomUUID } from 'node:crypto';
+import { encodeCursor } from '../cursor.js';
 import { conflict, notFound, preconditionFailed } from '../errors.js';
 
 const now = () => new Date().toISOString();
 const toUtc = (date) => new Date(date).toISOString();
+const escapeLike = (text) => text.replace(/[\\%_]/g, '\\$&');
 
 // Seuls ces champs du contrat sont modifiables, chacun avec sa colonne
 const COLUMNS = {
@@ -39,9 +41,32 @@ export const etagOf = (ev) => `"ev-${ev.id.slice(0, 8)}-v${ev.version}"`;
 
 export function eventsService(db) {
   return {
-    async list({ status } = {}) {
-      const where = status ? 'WHERE status = ?' : '';
-      return db.all(`SELECT * FROM events ${where} ORDER BY starts_at, id LIMIT 100`, status ? [status] : []);
+    async list({ limit, cursor, status, from, to, q, sort }) {
+      const desc = sort === '-startsAt';
+      const conditions = [];
+      const params = [];
+      const where = (sql, ...values) => {
+        conditions.push(sql);
+        params.push(...values);
+      };
+
+      if (status) where('status = ?', status);
+      if (from) where('starts_at >= ?', toUtc(from));
+      if (to) where('starts_at <= ?', toUtc(to));
+      if (q) where("LOWER(title) LIKE LOWER(?) ESCAPE '\\'", `%${escapeLike(q)}%`);
+      if (cursor) {
+        const after = desc ? '<' : '>';
+        where(`(starts_at ${after} ? OR (starts_at = ? AND id ${after} ?))`, cursor.startsAt, cursor.startsAt, cursor.id);
+      }
+
+      const direction = desc ? 'DESC' : 'ASC';
+      const rows = await db.all(
+        `SELECT * FROM events ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
+         ORDER BY starts_at ${direction}, id ${direction} LIMIT ?`,
+        [...params, limit + 1], // une ligne de plus pour savoir s'il reste une page
+      );
+      const events = rows.slice(0, limit);
+      return { events, nextCursor: rows.length > limit ? encodeCursor(events.at(-1)) : null };
     },
 
     async get(id) {

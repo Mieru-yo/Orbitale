@@ -1,5 +1,6 @@
 // Schémas de validation Zod : ils doivent refléter ton contrat OpenAPI (components/schemas).
 import { z } from 'zod';
+import { decodeCursor } from './cursor.js';
 
 const isoDateTime = z.string().datetime({ offset: true, message: 'Date ISO 8601 attendue (ex. 2027-03-19T20:00:00Z)' });
 
@@ -17,7 +18,24 @@ export const EventCreate = z
   })
   .strict();
 
-export const EventQuery = z.object({ status: z.enum(['draft', 'published', 'cancelled']).optional() });
+const Cursor = z
+  .string()
+  .max(200)
+  .transform((value, ctx) => {
+    const position = decodeCursor(value);
+    if (!position) ctx.addIssue({ code: 'custom', message: 'Curseur invalide' });
+    return position;
+  });
+
+export const EventQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  cursor: Cursor.optional(),
+  status: z.enum(['draft', 'published', 'cancelled']).optional(),
+  from: isoDateTime.optional(),
+  to: isoDateTime.optional(),
+  q: z.string().min(1).max(60).optional(),
+  sort: z.enum(['startsAt', '-startsAt']).default('startsAt'),
+});
 
 export const EventPatch = EventCreate.partial()
   .extend({ status: z.enum(['draft', 'published', 'cancelled']).optional() })

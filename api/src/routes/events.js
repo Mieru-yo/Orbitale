@@ -16,13 +16,21 @@ function sendCacheable(req, res, etag, body) {
   res.json(body);
 }
 
+// Même URL que la requête, filtres compris, avec le curseur de la page suivante
+function nextUrl(req, cursor) {
+  const url = new URL(req.originalUrl, 'http://localhost');
+  url.searchParams.set('cursor', cursor);
+  return url.pathname + url.search;
+}
+
 export function eventsRouter(events) {
   const r = Router();
 
   r.get('/', validateQuery(EventQuery), async (req, res) => {
-    const rows = await events.list(req.validQuery);
-    const page = { data: rows.map(toEvent) };
-    sendCacheable(req, res, hashEtag(page), page);
+    const { events: rows, nextCursor } = await events.list(req.validQuery);
+    const body = { data: rows.map(toEvent), page: { limit: req.validQuery.limit, nextCursor } };
+    if (nextCursor) res.append('Link', `<${nextUrl(req, nextCursor)}>; rel="next"`);
+    sendCacheable(req, res, hashEtag(body), body);
   });
 
   r.get('/:id', async (req, res) => {
