@@ -1,6 +1,6 @@
 // Routes des commandes et billets.
 import { Router } from 'express';
-import { validateBody, validateId, validateIdempotencyKey } from '../middleware/validate.js';
+import { allowOnly, validateBody, validateId, validateIdempotencyKey } from '../middleware/validate.js';
 import { OrderCreate, OrderPatch } from '../schemas.js';
 import { toOrder, toTicket } from '../services/orders.js';
 
@@ -38,6 +38,11 @@ export function ordersRouter(orders, idempotency) {
   r.get('/tickets/:id', async (req, res) => {
     res.json(toTicket(await orders.getTicket(req.params.id)));
   });
+
+  r.all('/orders', allowOnly('POST'));
+  r.all('/orders/:id', allowOnly('GET', 'HEAD', 'PATCH'));
+  r.all('/orders/:id/tickets', allowOnly('GET', 'HEAD'));
+  r.all('/tickets/:id', allowOnly('GET', 'HEAD'));
 
   return r;
 }

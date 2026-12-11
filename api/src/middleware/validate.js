@@ -2,7 +2,7 @@
 // .strict() refuse les champs inconnus : c'est aussi la protection contre le mass assignment (S12).
 
 import { z } from 'zod';
-import { invalidIdempotencyKey, notFound, Problem } from '../errors.js';
+import { invalidIdempotencyKey, methodNotAllowed, notFound, Problem } from '../errors.js';
 
 const toErrors = (issues) => issues.map((i) => ({ field: i.path.join('.') || '(corps)', message: i.message }));
 
@@ -26,6 +26,13 @@ export const validateQuery = (schema) => (req, res, next) => {
   }
   req.validQuery = result.data;
   next();
+};
+
+// À placer après les routes d'un chemin
+export const allowOnly = (...methods) => (req, res) => {
+  const allowed = [...methods, 'OPTIONS'].join(', ');
+  if (req.method !== 'OPTIONS') throw methodNotAllowed(req.method, allowed);
+  res.set('Allow', allowed).status(204).end();
 };
 
 export function validateId(req, res, next, id) {

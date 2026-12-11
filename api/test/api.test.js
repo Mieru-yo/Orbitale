@@ -161,3 +161,9 @@ test('une URL mal encodée est refusée en 400', async () => {
   assert.equal(res.status, 400);
   assert.match(res.headers.get('content-type'), /application\/problem\+json/);
 });
+
+test('une méthode non prévue reçoit 405 et la liste des méthodes', async () => {
+  const res = await send('PUT', '/v2/events');
+  assert.equal(res.status, 405);
+  assert.equal(res.headers.get('allow'), 'GET, HEAD, POST, OPTIONS');
+});

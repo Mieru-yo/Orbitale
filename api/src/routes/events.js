@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { notAcceptable, preconditionRequired } from '../errors.js';
-import { validateBody, validateId, validateQuery } from '../middleware/validate.js';
+import { allowOnly, validateBody, validateId, validateQuery } from '../middleware/validate.js';
 import { EventQuery } from '../schemas.js';
 import { etagOf } from '../services/events.js';
 import { toXml } from '../xml.js';
@@ -62,6 +62,9 @@ export function eventsRouter(events, version) {
     await events.remove(req.params.id);
     res.status(204).end();
   });
+
+  r.all('/', allowOnly('GET', 'HEAD', 'POST'));
+  r.all('/:id', allowOnly('GET', 'HEAD', 'PATCH', 'DELETE'));
 
   return r;
 }
