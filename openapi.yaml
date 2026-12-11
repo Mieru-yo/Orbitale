@@ -71,6 +71,7 @@ paths:
                     updatedAt: '2026-11-20T10:00:00.000Z'
                 page: { limit: 20, nextCursor: null }
         '304': { $ref: '#/components/responses/NotModified' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '422': { $ref: '#/components/responses/Validation' }
     post:
       tags: [Événements]
@@ -120,6 +121,8 @@ paths:
                 createdAt: '2026-11-20T10:00:00.000Z'
                 updatedAt: '2026-11-20T10:00:00.000Z'
         '400': { $ref: '#/components/responses/BadRequest' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/Validation' }
 
@@ -162,7 +165,9 @@ paths:
             application/xml:
               schema: { $ref: '#/components/schemas/Event' }
         '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '406': { $ref: '#/components/responses/NotAcceptable' }
     patch:
       tags: [Événements]
@@ -206,8 +211,10 @@ paths:
                 updatedAt: '2026-11-21T09:30:00.000Z'
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '409': { $ref: '#/components/responses/Conflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/Validation' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
@@ -224,7 +231,9 @@ paths:
             Deprecation: { $ref: '#/components/headers/Deprecation' }
             Sunset: { $ref: '#/components/headers/Sunset' }
             Link: { $ref: '#/components/headers/LinkSuccessor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '409': { $ref: '#/components/responses/Conflict' }
 
   /v2/events:
@@ -265,6 +274,7 @@ paths:
                     updatedAt: '2026-11-20T10:00:00.000Z'
                 page: { limit: 20, nextCursor: null }
         '304': { $ref: '#/components/responses/NotModified' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '422': { $ref: '#/components/responses/Validation' }
     post:
       tags: [Événements]
@@ -307,6 +317,8 @@ paths:
                 createdAt: '2026-11-20T10:00:00.000Z'
                 updatedAt: '2026-11-20T10:00:00.000Z'
         '400': { $ref: '#/components/responses/BadRequest' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/Validation' }
 
@@ -343,7 +355,9 @@ paths:
             application/xml:
               schema: { $ref: '#/components/schemas/EventV2' }
         '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '406': { $ref: '#/components/responses/NotAcceptable' }
     patch:
       tags: [Événements]
@@ -381,8 +395,10 @@ paths:
                 updatedAt: '2026-11-21T09:30:00.000Z'
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '409': { $ref: '#/components/responses/Conflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/Validation' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
@@ -393,7 +409,9 @@ paths:
       responses:
         '204':
           description: Événement supprimé
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '409': { $ref: '#/components/responses/Conflict' }
 
   /v1/tickets/{ticketId}:
@@ -416,7 +434,9 @@ paths:
                 code: ORB-3FA9C21B7E04
                 status: valid
                 usedAt: null
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
 
   /v1/orders:
     get:
@@ -514,7 +534,9 @@ paths:
                     status: valid
                     usedAt: null
         '400': { $ref: '#/components/responses/BadRequest' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/Validation' }
 
@@ -547,7 +569,9 @@ paths:
                     code: ORB-3FA9C21B7E04
                     status: valid
                     usedAt: null
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
     patch:
       tags: [Commandes]
       operationId: cancelOrder
@@ -586,7 +610,9 @@ paths:
                     usedAt: null
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/Validation' }
 
@@ -617,7 +643,9 @@ paths:
                     code: ORB-8B21D04E6CA7
                     status: valid
                     usedAt: null
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
 
   /v1/scans:
     post:
@@ -797,7 +825,7 @@ components:
       in: query
       required: false
       description: Recherche dans le titre, sans tenir compte des majuscules
-      schema: { type: string, minLength: 1, maxLength: 60 }
+      schema: { type: string, minLength: 1, maxLength: 60, pattern: '^[^\u0000]*$' }
     Sort:
       name: sort
       in: query
@@ -873,6 +901,31 @@ components:
             title: Requête mal formée
             status: 400
             detail: Le corps n'est pas du JSON valide
+    MethodNotAllowed:
+      description: Méthode non prévue sur ce chemin
+      headers:
+        Allow:
+          description: Méthodes prévues
+          schema: { type: string }
+          example: GET, HEAD, POST, OPTIONS
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: https://api.orbitale.test/problems/method-not-allowed
+            title: Méthode non prévue
+            status: 405
+            detail: PUT n'est pas prévue ici
+    PayloadTooLarge:
+      description: Corps de plus de 100 ko
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: https://api.orbitale.test/problems/payload-too-large
+            title: Corps trop volumineux
+            status: 413
+            detail: Le corps de la requête dépasse 100 ko
     NotAcceptable:
       description: Format de réponse non disponible
       content:
@@ -1005,9 +1058,9 @@ components:
       additionalProperties: false
       required: [title, venue, startsAt, capacity, price]
       properties:
-        title: { type: string, minLength: 3, maxLength: 120 }
-        description: { type: [string, 'null'], maxLength: 2000 }
-        venue: { type: string, minLength: 2, maxLength: 120 }
+        title: { type: string, minLength: 3, maxLength: 120, pattern: '^[^\u0000]*$' }
+        description: { type: [string, 'null'], maxLength: 2000, pattern: '^[^\u0000]*$' }
+        venue: { type: string, minLength: 2, maxLength: 120, pattern: '^[^\u0000]*$' }
         startsAt: { type: string, format: date-time }
         capacity: { type: integer, minimum: 1, maximum: 100000 }
         price: { type: integer, minimum: 0, maximum: 1000000, description: Prix en centimes }
@@ -1019,9 +1072,9 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
-        title: { type: string, minLength: 3, maxLength: 120 }
-        description: { type: [string, 'null'], maxLength: 2000 }
-        venue: { type: string, minLength: 2, maxLength: 120 }
+        title: { type: string, minLength: 3, maxLength: 120, pattern: '^[^\u0000]*$' }
+        description: { type: [string, 'null'], maxLength: 2000, pattern: '^[^\u0000]*$' }
+        venue: { type: string, minLength: 2, maxLength: 120, pattern: '^[^\u0000]*$' }
         startsAt: { type: string, format: date-time }
         capacity: { type: integer, minimum: 1, maximum: 100000 }
         price: { type: integer, minimum: 0, maximum: 1000000, description: Prix en centimes }
@@ -1067,9 +1120,9 @@ components:
       additionalProperties: false
       required: [name, venue, startsAt, capacity, price]
       properties:
-        name: { type: string, minLength: 3, maxLength: 120 }
-        description: { type: [string, 'null'], maxLength: 2000 }
-        venue: { type: string, minLength: 2, maxLength: 120 }
+        name: { type: string, minLength: 3, maxLength: 120, pattern: '^[^\u0000]*$' }
+        description: { type: [string, 'null'], maxLength: 2000, pattern: '^[^\u0000]*$' }
+        venue: { type: string, minLength: 2, maxLength: 120, pattern: '^[^\u0000]*$' }
         startsAt: { type: string, format: date-time }
         capacity: { type: integer, minimum: 1, maximum: 100000 }
         price: { $ref: '#/components/schemas/Price' }
@@ -1080,9 +1133,9 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
-        name: { type: string, minLength: 3, maxLength: 120 }
-        description: { type: [string, 'null'], maxLength: 2000 }
-        venue: { type: string, minLength: 2, maxLength: 120 }
+        name: { type: string, minLength: 3, maxLength: 120, pattern: '^[^\u0000]*$' }
+        description: { type: [string, 'null'], maxLength: 2000, pattern: '^[^\u0000]*$' }
+        venue: { type: string, minLength: 2, maxLength: 120, pattern: '^[^\u0000]*$' }
         startsAt: { type: string, format: date-time }
         capacity: { type: integer, minimum: 1, maximum: 100000 }
         price: { $ref: '#/components/schemas/Price' }
