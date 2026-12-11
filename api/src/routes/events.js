@@ -1,19 +1,20 @@
 // Couche routes : traduit HTTP <-> appels de service. Aucune règle métier ici.
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
-import { preconditionRequired } from '../errors.js';
+import { notAcceptable, preconditionRequired } from '../errors.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { EventCreate, EventPatch, EventQuery } from '../schemas.js';
 import { etagOf, toEvent } from '../services/events.js';
+import { toXml } from '../xml.js';
 
 const hashEtag = (body) => `"${createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 32)}"`;
 
 // If-None-Match peut contenir plusieurs ETag, ou *
-function sendCacheable(req, res, etag, body) {
+function sendCacheable(req, res, etag, send) {
   const known = (req.get('If-None-Match') ?? '').split(',').map((value) => value.trim().replace(/^W\//, ''));
   res.set('ETag', etag);
   if (known.includes(etag) || known.includes('*')) return res.status(304).end();
-  res.json(body);
+  send();
 }
 
 // Même URL que la requête, filtres compris, avec le curseur de la page suivante
@@ -30,12 +31,19 @@ export function eventsRouter(events) {
     const { events: rows, nextCursor } = await events.list(req.validQuery);
     const body = { data: rows.map(toEvent), page: { limit: req.validQuery.limit, nextCursor } };
     if (nextCursor) res.append('Link', `<${nextUrl(req, nextCursor)}>; rel="next"`);
-    sendCacheable(req, res, hashEtag(body), body);
+    sendCacheable(req, res, hashEtag(body), () => res.json(body));
   });
 
   r.get('/:id', async (req, res) => {
     const ev = await events.get(req.params.id);
-    sendCacheable(req, res, etagOf(ev), toEvent(ev));
+    const body = toEvent(ev);
+    res.format({
+      'application/json': () => sendCacheable(req, res, etagOf(ev), () => res.json(body)),
+      'application/xml': () => sendCacheable(req, res, etagOf(ev), () => res.send(toXml('event', body))),
+      default: () => {
+        throw notAcceptable();
+      },
+    });
   });
 
   r.post('/', validateBody(EventCreate), async (req, res) => {

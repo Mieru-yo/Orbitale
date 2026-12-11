@@ -30,6 +30,8 @@ export const preconditionFailed = (etag) =>
     'Version périmée',
     "L'événement a été modifié depuis ta lecture, relis-le avant de réessayer",
   ).withHeader('ETag', etag);
+export const notAcceptable = () =>
+  new Problem(406, 'not-acceptable', 'Format non disponible', 'Un événement existe en application/json ou en application/xml');
 export const invalidIdempotencyKey = () =>
   new Problem(
     400,
