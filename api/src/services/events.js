@@ -54,10 +54,8 @@ export function eventsService(db) {
       if (from) where('starts_at >= ?', toUtc(from));
       if (to) where('starts_at <= ?', toUtc(to));
       if (q) where("LOWER(title) LIKE LOWER(?) ESCAPE '\\'", `%${escapeLike(q)}%`);
-      if (cursor) {
-        const after = desc ? '<' : '>';
-        where(`(starts_at ${after} ? OR (starts_at = ? AND id ${after} ?))`, cursor.startsAt, cursor.startsAt, cursor.id);
-      }
+      // Comparer le couple en une fois, sans OR, permet d'utiliser l'index (starts_at, id)
+      if (cursor) where(`(starts_at, id) ${desc ? '<' : '>'} (?, ?)`, cursor.startsAt, cursor.id);
 
       const direction = desc ? 'DESC' : 'ASC';
       const rows = await db.all(
