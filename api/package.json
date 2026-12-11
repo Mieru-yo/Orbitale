@@ -1,6 +1,6 @@
 {
   "name": "orbitale-api",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "description": "API Orbitale",
   "type": "module",
   "private": true,
@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "verif": "node ../verif/verif_s03.mjs && node ../verif/verif_s04.mjs"
+    "verif": "node ../verif/run-all.mjs s03 s04 s05"
   },
   "dependencies": {
     "express": "^5.2.1",

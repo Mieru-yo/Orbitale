@@ -6,6 +6,8 @@ API de billetterie (concerts, spectacles) - projet du module Web services, M2 YN
 
 Le contrat de l'API est dans `openapi.yaml` (OpenAPI 3.1).
 
+La version publiée avant l'arrivée de la v2 est gardée dans `openapi-v1.0.yaml`.
+
 Vérifier le contrat :
 
 ```
@@ -33,9 +35,10 @@ npm run dev
 La vérifier, dans un second terminal, à la racine du dépôt :
 
 ```
-node verif/verif_s03.mjs
-node verif/verif_s04.mjs
+node verif/run-all.mjs s03 s04 s05
 ```
+
+`/v1/events` est dépréciée et sera retirée le 30 juin 2027. Elle est remplacée par `/v2/events`.
 
 Les requêtes de `docs/scenarios.http` se lancent dans l'ordre avec l'extension REST Client de VS Code.
 
@@ -46,5 +49,7 @@ Les requêtes de `docs/scenarios.http` se lancent dans l'ordre avec l'extension 
 - `docs/notes_s3.md` : choix du code de statut pour la suppression
 - `docs/scenarios.http` : scénarios de la S4 (ETag, If-Match, Idempotency-Key, annulation)
 - `docs/notes_s4.md` : deux requêtes simultanées avec la même clé
+- `docs/oasdiff.txt` : ruptures entre le contrat 1.0 et le contrat 2.0
+- `docs/notes_s5.md` : mesures de la pagination et suivi de la v1
 - `docs/mock.png` : tests du mock Prism
 - `docs/swagger.png` : le contrat dans Swagger UI
