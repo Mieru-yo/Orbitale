@@ -138,3 +138,12 @@ test('les curseurs parcourent la liste sans doublon ni oubli', async () => {
   }
   assert.deepEqual(seen, ids.sort());
 });
+
+test('supprimer un événement pendant une vente ne provoque pas de 500', async () => {
+  for (let i = 0; i < 20; i++) {
+    const { id } = await createEvent();
+    const [sale, removal] = await Promise.all([order(id), send('DELETE', `/v2/events/${id}`)]);
+    assert.ok([204, 409].includes(removal.status), `suppression : ${removal.status}`);
+    assert.equal(sale.status === 201, removal.status === 409);
+  }
+});
