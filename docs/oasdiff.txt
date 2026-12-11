@@ -1,7 +1,7 @@
 Ruptures entre le contrat 1.0 et le contrat 2.0
 
 1. Sur la v1, oasdiff ne signale aucune rupture : tout ce qui a été ajouté (page, paramètres de liste, XML, en-têtes) est compatible.
-2. Entre la v1 et la v2, il signale title et currency retirés, price passé de nombre à objet, name et price.amount devenus obligatoires.
+2. Entre la v1 et la v2, il signale title et currency retirés, price passé de nombre à objet, name et price.amount devenus obligatoires, et le caractère nul interdit dans les textes.
 3. Ces ruptures sont acceptables parce qu'elles sont sous /v2/events : un client v1 ne change rien et a jusqu'au 30 juin 2027 pour migrer.
 
 
@@ -18,7 +18,7 @@ Run 'oasdiff diff' to see structural differences.
 $ docker run --rm -v "$PWD":/specs tufin/oasdiff breaking /specs/openapi-v1.0.yaml /specs/openapi.yaml \
     --strip-prefix-base /v1 --strip-prefix-revision /v2 --match-path '/events(/\{eventId\})?$' --format singleline
 
-33 changes: 33 error, 0 warning, 0 info
+37 changes: 37 error, 0 warning, 0 info
 
 error at /specs/openapi-v1.0.yaml, in API GET /events the `data/items/price` response property's max was unset from `1000000.00` for the response status `200` [response-property-max-unset].
 error at /specs/openapi-v1.0.yaml, in API GET /events the `data/items/price` response property's min was unset from `0.00` for the response status `200` [response-property-min-unset].
@@ -29,6 +29,8 @@ error at /specs/openapi.yaml, in API POST /events added the new required request
 error at /specs/openapi.yaml, in API POST /events added the new required request property `price/amount` [new-required-request-property].
 error at /specs/openapi.yaml, in API POST /events added the new required request property `price/currency` [new-required-request-property].
 error at /specs/openapi.yaml, in API POST /events narrowed 'additionalProperties' of the request property `price` from `true` to `false` [request-property-additional-properties-narrowed].
+error at /specs/openapi.yaml, in API POST /events added the pattern `^[^\u0000]*$` to the request property `description` [request-property-pattern-added]. This is a breaking change because adding a pattern restriction to a previously unrestricted parameter will reject values that were previously accepted, breaking existing clients
+error at /specs/openapi.yaml, in API POST /events added the pattern `^\s*[^\s\u0000][^\u0000]*[^\s\u0000]\s*$` to the request property `venue` [request-property-pattern-added]. This is a breaking change because adding a pattern restriction to a previously unrestricted parameter will reject values that were previously accepted, breaking existing clients
 error at /specs/openapi-v1.0.yaml, in API POST /events removed the request property `currency` [request-property-removed]. The object has `additionalProperties: false`, so a request that still sends the property is rejected.
 error at /specs/openapi-v1.0.yaml, in API POST /events removed the request property `title` [request-property-removed]. The object has `additionalProperties: false`, so a request that still sends the property is rejected.
 error at /specs/openapi.yaml, in API POST /events the `price` request property `type` changed from `integer` to `object` [request-property-type-changed].
@@ -45,6 +47,8 @@ error at /specs/openapi-v1.0.yaml, in API GET /events/{eventId} removed the requ
 error at /specs/openapi.yaml, in API PATCH /events/{eventId} added the new required request property `price/amount` [new-required-request-property].
 error at /specs/openapi.yaml, in API PATCH /events/{eventId} added the new required request property `price/currency` [new-required-request-property].
 error at /specs/openapi.yaml, in API PATCH /events/{eventId} narrowed 'additionalProperties' of the request property `price` from `true` to `false` [request-property-additional-properties-narrowed].
+error at /specs/openapi.yaml, in API PATCH /events/{eventId} added the pattern `^[^\u0000]*$` to the request property `description` [request-property-pattern-added]. This is a breaking change because adding a pattern restriction to a previously unrestricted parameter will reject values that were previously accepted, breaking existing clients
+error at /specs/openapi.yaml, in API PATCH /events/{eventId} added the pattern `^\s*[^\s\u0000][^\u0000]*[^\s\u0000]\s*$` to the request property `venue` [request-property-pattern-added]. This is a breaking change because adding a pattern restriction to a previously unrestricted parameter will reject values that were previously accepted, breaking existing clients
 error at /specs/openapi-v1.0.yaml, in API PATCH /events/{eventId} removed the request property `currency` [request-property-removed]. The object has `additionalProperties: false`, so a request that still sends the property is rejected.
 error at /specs/openapi-v1.0.yaml, in API PATCH /events/{eventId} removed the request property `title` [request-property-removed]. The object has `additionalProperties: false`, so a request that still sends the property is rejected.
 error at /specs/openapi.yaml, in API PATCH /events/{eventId} the `price` request property `type` changed from `integer` to `object` [request-property-type-changed].
