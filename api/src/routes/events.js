@@ -17,14 +17,12 @@ function sendCacheable(req, res, etag, send) {
   send();
 }
 
-// Même URL que la requête, filtres compris, avec le curseur de la page suivante
 function nextUrl(req, cursor) {
   const url = new URL(req.originalUrl, 'http://localhost');
   url.searchParams.set('cursor', cursor);
   return url.pathname + url.search;
 }
 
-// Les deux versions partagent le même service : seuls les schémas et la représentation changent
 export function eventsRouter(events, version) {
   const r = Router();
 

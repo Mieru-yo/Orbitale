@@ -54,7 +54,7 @@ export function eventsService(db) {
       if (from) where('starts_at >= ?', toUtc(from));
       if (to) where('starts_at <= ?', toUtc(to));
       if (q) where("LOWER(title) LIKE LOWER(?) ESCAPE '\\'", `%${escapeLike(q)}%`);
-      // Comparer le couple en une fois, sans OR, permet d'utiliser l'index (starts_at, id)
+      // avec un OR, SQLite n'utilise pas bien l'index
       if (cursor) where(`(starts_at, id) ${desc ? '<' : '>'} (?, ?)`, cursor.startsAt, cursor.id);
 
       const direction = desc ? 'DESC' : 'ASC';

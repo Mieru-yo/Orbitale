@@ -1,6 +1,6 @@
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
 
-// XML 1.0 interdit la plupart des caractères de contrôle, même échappés
+// les caractères de contrôle sont interdits en XML
 const escape = (value) =>
   String(value)
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')

@@ -1,4 +1,3 @@
-// Ce qui change entre la v1 et la v2 : les schémas d'entrée et la représentation.
 import { EventCreate, EventCreateV2, EventPatch, EventPatchV2 } from './schemas.js';
 import { toEvent } from './services/events.js';
 

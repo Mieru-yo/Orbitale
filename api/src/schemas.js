@@ -46,7 +46,6 @@ const patchOf = (schema) =>
 
 export const EventPatch = patchOf(EventCreate);
 
-// v2 : name remplace title, price devient un objet { amount, currency }
 const { title: name, price: amount, currency } = EventCreate.shape;
 
 export const EventCreateV2 = EventCreate.omit({ title: true, currency: true }).extend({
