@@ -155,3 +155,9 @@ test('un caractère nul est refusé, pas une erreur 500', async () => {
     assert.equal((await send('GET', path)).status, 404, path);
   }
 });
+
+test('une URL mal encodée est refusée en 400', async () => {
+  const res = await send('GET', '/v2/events/%zz');
+  assert.equal(res.status, 400);
+  assert.match(res.headers.get('content-type'), /application\/problem\+json/);
+});
