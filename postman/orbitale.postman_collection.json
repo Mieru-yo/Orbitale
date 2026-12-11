@@ -265,6 +265,55 @@
           "raw": "{ \"title\": \"x\", \"capacity\": -1 }"
         }
       }
+    },
+    {
+      "name": "8. Lire l'événement en v2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 avec name et price { amount, currency }', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.name).to.include('Recette Newman');",
+              "  pm.expect(body.price).to.eql({ amount: 2000, currency: 'EUR' });",
+              "  pm.expect(body).to.not.have.property('title');",
+              "});",
+              "pm.test('la v2 n\\'est pas dépréciée', () => pm.response.to.not.have.header('Deprecation'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v2/events/{{eventId}}"
+      }
+    },
+    {
+      "name": "9. Lire la liste en v1 → dépréciée",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Deprecation, Sunset et lien vers la v2', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.to.have.header('Deprecation');",
+              "  pm.expect(pm.response.headers.get('Sunset')).to.eql('Wed, 30 Jun 2027 00:00:00 GMT');",
+              "  const links = pm.response.headers.filter((header) => header.key === 'Link').map((header) => header.value);",
+              "  pm.expect(links.join(', ')).to.include('</v2/events>; rel=\"successor-version\"');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/events?limit=1"
+      }
     }
   ]
 }
