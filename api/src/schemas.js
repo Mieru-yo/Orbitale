@@ -37,9 +37,23 @@ export const EventQuery = z.object({
   sort: z.enum(['startsAt', '-startsAt']).default('startsAt'),
 });
 
-export const EventPatch = EventCreate.partial()
-  .extend({ status: z.enum(['draft', 'published', 'cancelled']).optional() })
-  .refine((patch) => Object.keys(patch).length > 0, { message: 'Au moins un champ à modifier est attendu' });
+const patchOf = (schema) =>
+  schema
+    .partial()
+    .extend({ status: z.enum(['draft', 'published', 'cancelled']).optional() })
+    .refine((patch) => Object.keys(patch).length > 0, { message: 'Au moins un champ à modifier est attendu' });
+
+export const EventPatch = patchOf(EventCreate);
+
+// v2 : name remplace title, price devient un objet { amount, currency }
+const { title: name, price: amount, currency } = EventCreate.shape;
+
+export const EventCreateV2 = EventCreate.omit({ title: true, currency: true }).extend({
+  name,
+  price: z.object({ amount, currency: currency.unwrap() }).strict(),
+});
+
+export const EventPatchV2 = patchOf(EventCreateV2);
 
 export const OrderCreate = z
   .object({

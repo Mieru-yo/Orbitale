@@ -7,6 +7,7 @@ import { ordersService } from './services/orders.js';
 import { idempotencyService } from './services/idempotency.js';
 import { eventsRouter } from './routes/events.js';
 import { ordersRouter } from './routes/orders.js';
+import { v1, v2 } from './versions.js';
 
 export function createApp(db) {
   const app = express();
@@ -17,7 +18,9 @@ export function createApp(db) {
   app.use(express.json({ limit: '100kb' })); // 400 si le JSON est mal formé (voir errors.js)
 
   app.get('/health', (req, res) => res.json({ status: 'ok' }));
-  app.use('/v1/events', eventsRouter(eventsService(db)));
+  const events = eventsService(db);
+  app.use('/v1/events', eventsRouter(events, v1));
+  app.use('/v2/events', eventsRouter(events, v2));
   app.use('/v1', ordersRouter(ordersService(db), idempotencyService(db)));
 
   // Toute route inconnue → 404 au format Problem Details

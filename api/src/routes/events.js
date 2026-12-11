@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { notAcceptable, preconditionRequired } from '../errors.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
-import { EventCreate, EventPatch, EventQuery } from '../schemas.js';
-import { etagOf, toEvent } from '../services/events.js';
+import { EventQuery } from '../schemas.js';
+import { etagOf } from '../services/events.js';
 import { toXml } from '../xml.js';
 
 const hashEtag = (body) => `"${createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 32)}"`;
@@ -24,19 +24,20 @@ function nextUrl(req, cursor) {
   return url.pathname + url.search;
 }
 
-export function eventsRouter(events) {
+// Les deux versions partagent le même service : seuls les schémas et la représentation changent
+export function eventsRouter(events, version) {
   const r = Router();
 
   r.get('/', validateQuery(EventQuery), async (req, res) => {
     const { events: rows, nextCursor } = await events.list(req.validQuery);
-    const body = { data: rows.map(toEvent), page: { limit: req.validQuery.limit, nextCursor } };
+    const body = { data: rows.map(version.represent), page: { limit: req.validQuery.limit, nextCursor } };
     if (nextCursor) res.append('Link', `<${nextUrl(req, nextCursor)}>; rel="next"`);
     sendCacheable(req, res, hashEtag(body), () => res.json(body));
   });
 
   r.get('/:id', async (req, res) => {
     const ev = await events.get(req.params.id);
-    const body = toEvent(ev);
+    const body = version.represent(ev);
     res.format({
       'application/json': () => sendCacheable(req, res, etagOf(ev), () => res.json(body)),
       'application/xml': () => sendCacheable(req, res, etagOf(ev), () => res.send(toXml('event', body))),
@@ -46,16 +47,16 @@ export function eventsRouter(events) {
     });
   });
 
-  r.post('/', validateBody(EventCreate), async (req, res) => {
-    const ev = await events.create(req.body);
-    res.status(201).location(`/v1/events/${ev.id}`).set('ETag', etagOf(ev)).json(toEvent(ev));
+  r.post('/', validateBody(version.create), async (req, res) => {
+    const ev = await events.create(version.toInput(req.body));
+    res.status(201).location(`${req.baseUrl}/${ev.id}`).set('ETag', etagOf(ev)).json(version.represent(ev));
   });
 
-  r.patch('/:id', validateBody(EventPatch), async (req, res) => {
+  r.patch('/:id', validateBody(version.patch), async (req, res) => {
     const etag = req.get('If-Match');
     if (!etag) throw preconditionRequired();
-    const ev = await events.update(req.params.id, req.body, etag);
-    res.set('ETag', etagOf(ev)).json(toEvent(ev));
+    const ev = await events.update(req.params.id, version.toInput(req.body), etag);
+    res.set('ETag', etagOf(ev)).json(version.represent(ev));
   });
 
   r.delete('/:id', async (req, res) => {
