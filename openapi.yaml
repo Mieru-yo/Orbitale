@@ -31,16 +31,20 @@ paths:
       operationId: listEvents
       summary: Lister les événements
       parameters:
-        - name: status
-          in: query
-          required: false
-          schema: { type: string, enum: [draft, published, cancelled] }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/EventStatus'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Sort'
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
-          description: La liste des événements
+          description: Une page d'événements
           headers:
             ETag: { $ref: '#/components/headers/ETag' }
+            Link: { $ref: '#/components/headers/LinkNext' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/EventList' }
@@ -58,6 +62,7 @@ paths:
                     status: published
                     createdAt: '2026-11-20T10:00:00.000Z'
                     updatedAt: '2026-11-20T10:00:00.000Z'
+                page: { limit: 20, nextCursor: null }
         '304': { $ref: '#/components/responses/NotModified' }
         '422': { $ref: '#/components/responses/Validation' }
     post:
@@ -113,6 +118,7 @@ paths:
       tags: [Événements]
       operationId: getEvent
       summary: Lire un événement
+      description: Le format de la réponse suit l'en-tête Accept, en JSON par défaut.
       parameters:
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
@@ -136,8 +142,11 @@ paths:
                 status: published
                 createdAt: '2026-11-20T10:00:00.000Z'
                 updatedAt: '2026-11-20T10:00:00.000Z'
+            application/xml:
+              schema: { $ref: '#/components/schemas/Event' }
         '304': { $ref: '#/components/responses/NotModified' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
     patch:
       tags: [Événements]
       operationId: updateEvent
@@ -536,8 +545,53 @@ components:
       description: Version de la ressource, guillemets compris
       schema: { type: string }
       example: '"ev-6f1c2b8e-v3"'
+    LinkNext:
+      description: URL de la page suivante, absente sur la dernière page
+      schema: { type: string }
+      example: '</v1/events?limit=20&cursor=WyIyMDI3LTAzLTE5VDIwOjAwOjAwLjAwMFoiLCI2ZjFjMmI4ZS00ZjNhLTRlOGItOWE1MS0yZDdjMGY5ZTFhMjMiXQ>; rel="next"'
 
   parameters:
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Nombre d'événements par page
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Valeur de page.nextCursor, à renvoyer telle quelle
+      schema: { type: string, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+    EventStatus:
+      name: status
+      in: query
+      required: false
+      schema: { type: string, enum: [draft, published, cancelled] }
+    From:
+      name: from
+      in: query
+      required: false
+      description: Événements à partir de cette date, incluse
+      schema: { type: string, format: date-time }
+    To:
+      name: to
+      in: query
+      required: false
+      description: Événements jusqu'à cette date, incluse
+      schema: { type: string, format: date-time }
+    Search:
+      name: q
+      in: query
+      required: false
+      description: Recherche dans le titre, sans tenir compte des majuscules
+      schema: { type: string, minLength: 1, maxLength: 60 }
+    Sort:
+      name: sort
+      in: query
+      required: false
+      description: Tri par date, croissant ou décroissant
+      schema: { type: string, enum: [startsAt, '-startsAt'], default: startsAt }
     IfNoneMatch:
       name: If-None-Match
       in: header
@@ -607,6 +661,16 @@ components:
             title: Requête mal formée
             status: 400
             detail: Le corps n'est pas du JSON valide
+    NotAcceptable:
+      description: Format de réponse non disponible
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: https://api.orbitale.test/problems/not-acceptable
+            title: Format non disponible
+            status: 406
+            detail: Un événement existe en application/json ou en application/xml
     UnsupportedMediaType:
       description: Type de contenu non supporté
       content:
@@ -692,6 +756,7 @@ components:
 
     Event:
       type: object
+      xml: { name: event }
       required: [id, title, venue, startsAt, capacity, remaining, price, currency, status, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid, readOnly: true }
@@ -707,13 +772,21 @@ components:
         createdAt: { type: string, format: date-time, readOnly: true }
         updatedAt: { type: string, format: date-time, readOnly: true }
 
+    Page:
+      type: object
+      required: [limit, nextCursor]
+      properties:
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        nextCursor: { type: [string, 'null'], description: Curseur de la page suivante, null sur la dernière page }
+
     EventList:
       type: object
-      required: [data]
+      required: [data, page]
       properties:
         data:
           type: array
           items: { $ref: '#/components/schemas/Event' }
+        page: { $ref: '#/components/schemas/Page' }
 
     EventCreate:
       type: object
