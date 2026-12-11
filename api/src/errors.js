@@ -40,7 +40,9 @@ export const invalidIdempotencyKey = () =>
     'Idempotency-Key doit contenir 8 à 64 lettres, chiffres, tirets ou tirets bas',
   );
 export const idempotencyKeyReused = () =>
-  new Problem(422, 'idempotency-key-reused', "Clé d'idempotence déjà utilisée", 'Cette clé a déjà servi pour une autre commande');
+  new Problem(422, 'idempotency-key-reused', "Clé d'idempotence déjà utilisée", 'Cette clé a déjà servi pour une autre commande', {
+    errors: [{ field: 'Idempotency-Key', message: 'Clé déjà utilisée avec un autre corps' }],
+  });
 export const requestInProgress = () =>
   new Problem(409, 'request-in-progress', 'Requête en cours', "La première requête avec cette clé n'est pas terminée, réessaie plus tard");
 export const invalidField = (field, message) =>
