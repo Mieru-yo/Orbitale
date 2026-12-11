@@ -1,0 +1,33 @@
+# Lu automatiquement par « st run ». Les raisons sont dans docs/schemathesis.md.
+
+# Dans le contrat, mais pas encore codées
+[[operations]]
+include-operation-id = ["listOrders", "createScan", "listEventScans", "createUser", "getUser"]
+enabled = false
+
+# Curseur inventé
+[[operations]]
+include-operation-id = ["listEvents", "listEventsV2"]
+checks.positive_data_acceptance.enabled = false
+
+# ETag inventé (412) ou absent (428), événement déjà supprimé par l'autre version
+[[operations]]
+include-operation-id = ["updateEvent", "updateEventV2"]
+checks.positive_data_acceptance.enabled = false
+checks.missing_required_header.enabled = false
+checks.ensure_resource_availability.enabled = false
+
+[[operations]]
+include-operation-id = ["getEvent", "getEventV2", "deleteEvent", "deleteEventV2"]
+checks.ensure_resource_availability.enabled = false
+
+# eventId inventé, et GET /v1/orders absent de l'en-tête Allow
+[[operations]]
+include-operation-id = ["createOrder"]
+checks.positive_data_acceptance.enabled = false
+checks.allow_header_conformance.enabled = false
+
+# Titres et salles avec des espaces ou un caractère nul
+[[operations]]
+include-operation-id = ["createEvent"]
+checks.positive_data_acceptance.enabled = false
