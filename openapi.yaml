@@ -120,6 +120,23 @@ paths:
                 status: draft
                 createdAt: '2026-11-20T10:00:00.000Z'
                 updatedAt: '2026-11-20T10:00:00.000Z'
+          links:
+            lire:
+              operationId: getEvent
+              parameters:
+                eventId: '$response.body#/id'
+            modifier:
+              operationId: updateEvent
+              parameters:
+                eventId: '$response.body#/id'
+                header.If-Match: $response.header.ETag
+            supprimer:
+              operationId: deleteEvent
+              parameters:
+                eventId: '$response.body#/id'
+            commander:
+              operationId: createOrder
+              requestBody: { eventId: '$response.body#/id', quantity: 1, buyerEmail: lea.martin@example.com }
         '400': { $ref: '#/components/responses/BadRequest' }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
@@ -316,6 +333,23 @@ paths:
                 status: draft
                 createdAt: '2026-11-20T10:00:00.000Z'
                 updatedAt: '2026-11-20T10:00:00.000Z'
+          links:
+            lire:
+              operationId: getEventV2
+              parameters:
+                eventId: '$response.body#/id'
+            modifier:
+              operationId: updateEventV2
+              parameters:
+                eventId: '$response.body#/id'
+                header.If-Match: $response.header.ETag
+            supprimer:
+              operationId: deleteEventV2
+              parameters:
+                eventId: '$response.body#/id'
+            commander:
+              operationId: createOrder
+              requestBody: { eventId: '$response.body#/id', quantity: 1, buyerEmail: lea.martin@example.com }
         '400': { $ref: '#/components/responses/BadRequest' }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
@@ -533,6 +567,23 @@ paths:
                     code: ORB-8B21D04E6CA7
                     status: valid
                     usedAt: null
+          links:
+            lire:
+              operationId: getOrder
+              parameters:
+                orderId: '$response.body#/id'
+            annuler:
+              operationId: cancelOrder
+              parameters:
+                orderId: '$response.body#/id'
+            billets:
+              operationId: listOrderTickets
+              parameters:
+                orderId: '$response.body#/id'
+            premierBillet:
+              operationId: getTicket
+              parameters:
+                ticketId: '$response.body#/tickets/0/id'
         '400': { $ref: '#/components/responses/BadRequest' }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '409': { $ref: '#/components/responses/Conflict' }
@@ -1058,9 +1109,9 @@ components:
       additionalProperties: false
       required: [title, venue, startsAt, capacity, price]
       properties:
-        title: { type: string, minLength: 3, maxLength: 120, pattern: '^[^\u0000]*$' }
-        description: { type: [string, 'null'], maxLength: 2000, pattern: '^[^\u0000]*$' }
-        venue: { type: string, minLength: 2, maxLength: 120, pattern: '^[^\u0000]*$' }
+        title: { type: string, minLength: 3, maxLength: 120 }
+        description: { type: [string, 'null'], maxLength: 2000 }
+        venue: { type: string, minLength: 2, maxLength: 120 }
         startsAt: { type: string, format: date-time }
         capacity: { type: integer, minimum: 1, maximum: 100000 }
         price: { type: integer, minimum: 0, maximum: 1000000, description: Prix en centimes }
@@ -1072,9 +1123,9 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
-        title: { type: string, minLength: 3, maxLength: 120, pattern: '^[^\u0000]*$' }
-        description: { type: [string, 'null'], maxLength: 2000, pattern: '^[^\u0000]*$' }
-        venue: { type: string, minLength: 2, maxLength: 120, pattern: '^[^\u0000]*$' }
+        title: { type: string, minLength: 3, maxLength: 120 }
+        description: { type: [string, 'null'], maxLength: 2000 }
+        venue: { type: string, minLength: 2, maxLength: 120 }
         startsAt: { type: string, format: date-time }
         capacity: { type: integer, minimum: 1, maximum: 100000 }
         price: { type: integer, minimum: 0, maximum: 1000000, description: Prix en centimes }
@@ -1120,9 +1171,9 @@ components:
       additionalProperties: false
       required: [name, venue, startsAt, capacity, price]
       properties:
-        name: { type: string, minLength: 3, maxLength: 120, pattern: '^[^\u0000]*$' }
+        name: { type: string, minLength: 3, maxLength: 120, pattern: '^\s*[^\s\u0000][^\u0000]+[^\s\u0000]\s*$' }
         description: { type: [string, 'null'], maxLength: 2000, pattern: '^[^\u0000]*$' }
-        venue: { type: string, minLength: 2, maxLength: 120, pattern: '^[^\u0000]*$' }
+        venue: { type: string, minLength: 2, maxLength: 120, pattern: '^\s*[^\s\u0000][^\u0000]*[^\s\u0000]\s*$' }
         startsAt: { type: string, format: date-time }
         capacity: { type: integer, minimum: 1, maximum: 100000 }
         price: { $ref: '#/components/schemas/Price' }
@@ -1133,9 +1184,9 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
-        name: { type: string, minLength: 3, maxLength: 120, pattern: '^[^\u0000]*$' }
+        name: { type: string, minLength: 3, maxLength: 120, pattern: '^\s*[^\s\u0000][^\u0000]+[^\s\u0000]\s*$' }
         description: { type: [string, 'null'], maxLength: 2000, pattern: '^[^\u0000]*$' }
-        venue: { type: string, minLength: 2, maxLength: 120, pattern: '^[^\u0000]*$' }
+        venue: { type: string, minLength: 2, maxLength: 120, pattern: '^\s*[^\s\u0000][^\u0000]*[^\s\u0000]\s*$' }
         startsAt: { type: string, format: date-time }
         capacity: { type: integer, minimum: 1, maximum: 100000 }
         price: { $ref: '#/components/schemas/Price' }
