@@ -1,6 +1,7 @@
 // Assemblage : middlewares, routes, gestion d'erreurs centralisée.
 import express from 'express';
 import { problemHandler, notFound } from './errors.js';
+import { deprecated } from './middleware/deprecation.js';
 import { requireJson } from './middleware/validate.js';
 import { eventsService } from './services/events.js';
 import { ordersService } from './services/orders.js';
@@ -14,6 +15,7 @@ export function createApp(db) {
   app.disable('x-powered-by');
   app.set('etag', false);
 
+  app.use('/v1/events', deprecated); // en premier pour couvrir aussi les erreurs
   app.use(requireJson); // 415 si le corps n'est pas annoncé en JSON
   app.use(express.json({ limit: '100kb' })); // 400 si le JSON est mal formé (voir errors.js)
 
