@@ -90,6 +90,8 @@ export async function openDb(url, { pgModule } = {}) {
     const { DatabaseSync } = await import('node:sqlite');
     const sqlite = new DatabaseSync(url.replace(/^sqlite:/, ''));
     sqlite.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
+    // LOWER de SQLite ignore les lettres accentuées
+    sqlite.function?.('lower', { deterministic: true }, (text) => text?.toLowerCase() ?? null);
     db = sqliteAdapter(sqlite);
   }
   await db.exec(schemaSql);
