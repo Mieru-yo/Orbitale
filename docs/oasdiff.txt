@@ -1,0 +1,55 @@
+Ruptures entre le contrat 1.0 et le contrat 2.0
+
+1. Sur la v1, oasdiff ne signale aucune rupture : tout ce qui a été ajouté (page, paramètres de liste, XML, en-têtes) est compatible.
+2. Entre la v1 et la v2, il signale title et currency retirés, price passé de nombre à objet, name et price.amount devenus obligatoires.
+3. Ces ruptures sont acceptables parce qu'elles sont sous /v2/events : un client v1 ne change rien et a jusqu'au 30 juin 2027 pour migrer.
+
+
+# Contrat publié et contrat actuel
+
+$ docker run --rm -v "$PWD":/specs tufin/oasdiff breaking /specs/openapi-v1.0.yaml /specs/openapi.yaml
+
+No breaking changes to report, but the specs are different.
+Run 'oasdiff diff' to see structural differences.
+
+
+# /v1/events du contrat 1.0 et /v2/events du contrat 2.0
+
+$ docker run --rm -v "$PWD":/specs tufin/oasdiff breaking /specs/openapi-v1.0.yaml /specs/openapi.yaml \
+    --strip-prefix-base /v1 --strip-prefix-revision /v2 --match-path '/events(/\{eventId\})?$' --format singleline
+
+33 changes: 33 error, 0 warning, 0 info
+
+error at /specs/openapi-v1.0.yaml, in API GET /events the `data/items/price` response property's max was unset from `1000000.00` for the response status `200` [response-property-max-unset].
+error at /specs/openapi-v1.0.yaml, in API GET /events the `data/items/price` response property's min was unset from `0.00` for the response status `200` [response-property-min-unset].
+error at /specs/openapi.yaml, in API GET /events the `data/items/price` response's property `type` changed from `integer` to `object` for status `200` [response-property-type-changed].
+error at /specs/openapi-v1.0.yaml, in API GET /events removed the required property `data/items/currency` from the response with the `200` status [response-required-property-removed].
+error at /specs/openapi-v1.0.yaml, in API GET /events removed the required property `data/items/title` from the response with the `200` status [response-required-property-removed].
+error at /specs/openapi.yaml, in API POST /events added the new required request property `name` [new-required-request-property].
+error at /specs/openapi.yaml, in API POST /events added the new required request property `price/amount` [new-required-request-property].
+error at /specs/openapi.yaml, in API POST /events added the new required request property `price/currency` [new-required-request-property].
+error at /specs/openapi.yaml, in API POST /events narrowed 'additionalProperties' of the request property `price` from `true` to `false` [request-property-additional-properties-narrowed].
+error at /specs/openapi-v1.0.yaml, in API POST /events removed the request property `currency` [request-property-removed]. The object has `additionalProperties: false`, so a request that still sends the property is rejected.
+error at /specs/openapi-v1.0.yaml, in API POST /events removed the request property `title` [request-property-removed]. The object has `additionalProperties: false`, so a request that still sends the property is rejected.
+error at /specs/openapi.yaml, in API POST /events the `price` request property `type` changed from `integer` to `object` [request-property-type-changed].
+error at /specs/openapi-v1.0.yaml, in API POST /events the `price` response property's max was unset from `1000000.00` for the response status `201` [response-property-max-unset].
+error at /specs/openapi-v1.0.yaml, in API POST /events the `price` response property's min was unset from `0.00` for the response status `201` [response-property-min-unset].
+error at /specs/openapi.yaml, in API POST /events the `price` response's property `type` changed from `integer` to `object` for status `201` [response-property-type-changed].
+error at /specs/openapi-v1.0.yaml, in API POST /events removed the required property `currency` from the response with the `201` status [response-required-property-removed].
+error at /specs/openapi-v1.0.yaml, in API POST /events removed the required property `title` from the response with the `201` status [response-required-property-removed].
+error at /specs/openapi-v1.0.yaml, in API GET /events/{eventId} the `price` response property's max was unset from `1000000.00` for the response status `200` [response-property-max-unset].
+error at /specs/openapi-v1.0.yaml, in API GET /events/{eventId} the `price` response property's min was unset from `0.00` for the response status `200` [response-property-min-unset].
+error at /specs/openapi.yaml, in API GET /events/{eventId} the `price` response's property `type` changed from `integer` to `object` for status `200` [response-property-type-changed].
+error at /specs/openapi-v1.0.yaml, in API GET /events/{eventId} removed the required property `currency` from the response with the `200` status [response-required-property-removed].
+error at /specs/openapi-v1.0.yaml, in API GET /events/{eventId} removed the required property `title` from the response with the `200` status [response-required-property-removed].
+error at /specs/openapi.yaml, in API PATCH /events/{eventId} added the new required request property `price/amount` [new-required-request-property].
+error at /specs/openapi.yaml, in API PATCH /events/{eventId} added the new required request property `price/currency` [new-required-request-property].
+error at /specs/openapi.yaml, in API PATCH /events/{eventId} narrowed 'additionalProperties' of the request property `price` from `true` to `false` [request-property-additional-properties-narrowed].
+error at /specs/openapi-v1.0.yaml, in API PATCH /events/{eventId} removed the request property `currency` [request-property-removed]. The object has `additionalProperties: false`, so a request that still sends the property is rejected.
+error at /specs/openapi-v1.0.yaml, in API PATCH /events/{eventId} removed the request property `title` [request-property-removed]. The object has `additionalProperties: false`, so a request that still sends the property is rejected.
+error at /specs/openapi.yaml, in API PATCH /events/{eventId} the `price` request property `type` changed from `integer` to `object` [request-property-type-changed].
+error at /specs/openapi-v1.0.yaml, in API PATCH /events/{eventId} the `price` response property's max was unset from `1000000.00` for the response status `200` [response-property-max-unset].
+error at /specs/openapi-v1.0.yaml, in API PATCH /events/{eventId} the `price` response property's min was unset from `0.00` for the response status `200` [response-property-min-unset].
+error at /specs/openapi.yaml, in API PATCH /events/{eventId} the `price` response's property `type` changed from `integer` to `object` for status `200` [response-property-type-changed].
+error at /specs/openapi-v1.0.yaml, in API PATCH /events/{eventId} removed the required property `currency` from the response with the `200` status [response-required-property-removed].
+error at /specs/openapi-v1.0.yaml, in API PATCH /events/{eventId} removed the required property `title` from the response with the `200` status [response-required-property-removed].
