@@ -4,12 +4,15 @@ import { decodeCursor } from './cursor.js';
 
 const isoDateTime = z.string().datetime({ offset: true, message: 'Date ISO 8601 attendue (ex. 2027-03-19T20:00:00Z)' });
 
+// PostgreSQL refuse le caractère nul dans un texte
+const text = z.string().regex(/^[^\0]*$/, 'Caractère nul interdit');
+
 // .strict() refuse tout champ que le contrat ne prévoit pas.
 export const EventCreate = z
   .object({
-    title: z.string().trim().min(3).max(120),
-    description: z.string().max(2000).nullable().optional(),
-    venue: z.string().trim().min(2).max(120),
+    title: text.trim().min(3).max(120),
+    description: text.max(2000).nullable().optional(),
+    venue: text.trim().min(2).max(120),
     startsAt: isoDateTime,
     capacity: z.number().int().min(1).max(100_000),
     price: z.number().int().min(0).max(1_000_000), // en centimes
@@ -34,7 +37,7 @@ export const EventQuery = z.object({
   status: z.enum(['draft', 'published', 'cancelled']).optional(),
   from: isoDateTime.optional(),
   to: isoDateTime.optional(),
-  q: z.string().min(1).max(60).optional(),
+  q: text.min(1).max(60).optional(),
   sort: z.enum(['startsAt', '-startsAt']).default('startsAt'),
 });
 

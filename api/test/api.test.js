@@ -147,3 +147,11 @@ test('supprimer un événement pendant une vente ne provoque pas de 500', async 
     assert.equal(sale.status === 201, removal.status === 409);
   }
 });
+
+test('un caractère nul est refusé, pas une erreur 500', async () => {
+  assert.equal((await send('POST', '/v2/events', event({ name: 'abc\u0000' }))).status, 422);
+  assert.equal((await send('GET', '/v2/events?q=a%00')).status, 422);
+  for (const path of ['/v2/events/%00', '/v1/orders/%00', '/v1/tickets/%00']) {
+    assert.equal((await send('GET', path)).status, 404, path);
+  }
+});

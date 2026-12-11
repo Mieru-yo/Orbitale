@@ -1,11 +1,12 @@
 // Routes des commandes et billets.
 import { Router } from 'express';
-import { validateBody, validateIdempotencyKey } from '../middleware/validate.js';
+import { validateBody, validateId, validateIdempotencyKey } from '../middleware/validate.js';
 import { OrderCreate, OrderPatch } from '../schemas.js';
 import { toOrder, toTicket } from '../services/orders.js';
 
 export function ordersRouter(orders, idempotency) {
   const r = Router();
+  r.param('id', validateId);
 
   r.post('/orders', validateIdempotencyKey, validateBody(OrderCreate), async (req, res) => {
     const createOrder = async () => {

@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { notAcceptable, preconditionRequired } from '../errors.js';
-import { validateBody, validateQuery } from '../middleware/validate.js';
+import { validateBody, validateId, validateQuery } from '../middleware/validate.js';
 import { EventQuery } from '../schemas.js';
 import { etagOf } from '../services/events.js';
 import { toXml } from '../xml.js';
@@ -25,6 +25,7 @@ function nextUrl(req, cursor) {
 
 export function eventsRouter(events, version) {
   const r = Router();
+  r.param('id', validateId);
 
   r.get('/', validateQuery(EventQuery), async (req, res) => {
     const { events: rows, nextCursor } = await events.list(req.validQuery);
