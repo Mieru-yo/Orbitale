@@ -16,18 +16,20 @@ sans index : offset 91.42 ms, curseur 6.84 ms
 
 Avec l'index, le curseur va directement à la bonne ligne, alors que l'offset doit parcourir les 45 000 lignes précédentes.
 
-La condition `starts_at > ? OR (starts_at = ? AND id > ?)` prenait 5 ms même avec l'index, car SQLite ne pouvait pas s'en servir. Elle est remplacée par `(starts_at, id) > (?, ?)`, qui donne le même résultat.
+Avec la condition du cours (`starts_at > ? OR ...`), le curseur prenait 5 ms, car SQLite utilise mal l'index avec un `OR`. Elle est remplacée par `(starts_at, id) > (?, ?)`, qui donne le même résultat.
 
 ## Bonus : qui utilise encore la v1
 
 **Comment savoir quand éteindre la v1 ?**
 
 ```
-[v1] GET /v1/events?limit=2 (curl/8.15.0)
+curl.exe "http://localhost:3000/v1/events?limit=2"
 ```
 
-Chaque appel à la v1 est écrit dans le journal avec son `User-Agent`. La v1 pourra être retirée quand ces lignes auront disparu.
+```
+[v1] GET /v1/events?limit=2 (curl/8.16.0)
+```
 
-## Limite connue
+Chaque appel à la v1 s'affiche dans la console du serveur avec son `User-Agent`. Quand il n'y en a plus, la v1 peut être éteinte.
 
-La liste v1 renvoie maintenant 20 événements par défaut, contre 100 avant. oasdiff ne le signale pas, mais un ancien client qui ne suit pas `page.nextCursor` ne voit que la première page.
+La liste v1 renvoie maintenant 20 événements par défaut au lieu de 100, donc un ancien client qui ne suit pas `page.nextCursor` ne voit que la première page.
