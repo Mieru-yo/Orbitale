@@ -13,9 +13,9 @@ const text = z.string().regex(/^[^\0]*$/, 'Caractère nul interdit');
 // .strict() refuse tout champ que le contrat ne prévoit pas.
 export const EventCreate = z
   .object({
-    title: text.trim().min(3).max(120),
+    title: text.max(120).trim().min(3),
     description: text.max(2000).nullable().optional(),
-    venue: text.trim().min(2).max(120),
+    venue: text.max(120).trim().min(2),
     startsAt: isoDateTime,
     capacity: z.number().int().min(1).max(100_000),
     price: z.number().int().min(0).max(1_000_000), // en centimes

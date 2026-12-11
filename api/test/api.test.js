@@ -182,3 +182,8 @@ test('une date impossible est refusée en 422', async () => {
     assert.equal(res.body.errors.length, 1);
   }
 });
+
+test('les espaces comptent dans la longueur maximale', async () => {
+  assert.equal((await send('POST', '/v2/events', event({ venue: `${' '.repeat(120)}Bercy` }))).status, 422);
+  assert.equal((await createEvent({ venue: '  Bercy ' })).venue, 'Bercy');
+});
